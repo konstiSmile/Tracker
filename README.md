@@ -238,6 +238,12 @@ Eigenes Zeitrad statt der Browser-Zeitfelder: Stunden 00–23, Minuten in 5-Minu
 ## Version 4.13 (27.11.2026) – Sport als Kacheln
 - Sport-Karte und Check-in Schritt 6: Dreier-Kacheln wie bei den Gewohnheiten (`.hab` in `.hgrid`), Zähler „2ד oben rechts, „Neu“ als Kachel. Namen der Sportarten unverändert (Einträge hängen am Namen).
 
+## Version 4.20 (28.11.2026) – Ausgabe in Geld'n Stuff
+- Bauauftrag `docs/geld-eingabe.md`. Dezentes Plus rechts in der Leiste (nur wenn Adresse und Passwort eingetragen sind) öffnet das Blatt „Ausgabe“: Bereich (Essen / Sonstige Ausgabe) → Kategorie (Dreier-Kacheln) → Betrag (Zahlentastatur, Komma), Notiz mit bis zu 5 Vorschlägen, Datum Heute / Gestern / anderes (keine Zukunft) → Speichern. Meldung „✓ 12,50 € · Kategorie gespeichert“ mit Rückgängig (7 s).
+- Symbole: neue Linien-Glyphen `g_*` in `icons.js`, je Kategorie in farbigem Kreis (`.gci.h-o/y/g/p/v/r/n`). Unbekannte Kategorie → Punkt.
+- Gegenstelle Apps Script „Geld Eingang“ (`a=lists` per GET, `save`/`undo` per POST als `text/plain`). Adresse/Passwort nur in localStorage `tracker-geld`, Kategorien zwischengespeichert in `tracker-geld-lists` (sofort anzeigen, im Hintergrund erneuern). Einstellungen → Verbindungen → Geld'n Stuff, mit „Verbindung testen“.
+- Keine Offline-Warteschlange (bewusst vorerst weggelassen): offline erscheint ein Fehler, nichts wird gespeichert. Test t21.
+
 ## Version 4.19 (28.11.2026)
 - Schlafverlauf neu gezeichnet (Variante B): abgerundete Kapseln je Phase auf vier Stufen, dünne Übergangsstriche zur nächsten Phase, Stundenraster gestrichelt, keine Zeilenhintergründe mehr. Verworfen: Höhenprofil, weiche Kurve, feine Linien, Farbstreifen, Ring, Säulen.
 

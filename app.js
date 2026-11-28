@@ -1,6 +1,6 @@
 'use strict';
 /* Tracker – Stimmung, Schlaf, Kaffee, Sport, Gewohnheiten. Daten nur lokal (localStorage). */
-const VERSION = '4.19';
+const VERSION = '4.20';
 const KEY = 'tracker-v1';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -662,7 +662,8 @@ function render() {
   $('#app').innerHTML = v;
   document.querySelectorAll('#app details[data-k]').forEach(d => { if (S.dk[d.dataset.k]) d.open = true; });
   $('#tabs').innerHTML = [['heute', 'tab_heute', 'Heute'], ['verlauf', 'tab_verlauf', 'Verlauf'], ['set', 'tab_set', 'Einstellungen']]
-    .map(([k, i, l]) => `<button class="${S.tab === k ? 'on' : ''}" data-act="tab" data-v="${k}" ${S.tab === k ? 'aria-current="page"' : ''}>${ic(i)}<span>${l}</span></button>`).join('');
+    .map(([k, i, l]) => `<button class="${S.tab === k ? 'on' : ''}" data-act="tab" data-v="${k}" ${S.tab === k ? 'aria-current="page"' : ''}>${ic(i)}<span>${l}</span></button>`).join('')
+    + (geOk() ? `<button class="gplus" data-act="gopen" aria-label="Ausgabe eintragen">${gl('plus')}</button>` : '');
   if (S.tab === 'verlauf' && S.vtab === 'sport') { const h = $('.hscroll'); if (h && S.year === new Date().getFullYear()) h.scrollLeft = h.scrollWidth * (new Date().getMonth() / 12) - 80; }
 }
 
@@ -983,8 +984,9 @@ function viewSettings() {
     ${list('habits', c.habits)}
     <small class="mut">Alte Einträge bleiben erhalten, auch wenn du eine Gewohnheit löschst.</small></details>
   </details>
-  <details class="card grp" data-k="g-verb" ${S.sbFirst || S.sbOpen || S.sbShow || S.puOpen || (sbSt() && (sbSt().delHold || []).length) ? 'open' : ''}><summary><span>Verbindungen<small>Sync, Apple Health, Mitteilungen</small></span></summary>
+  <details class="card grp" data-k="g-verb" ${S.sbFirst || S.sbOpen || S.sbShow || S.puOpen || (sbSt() && (sbSt().delHold || []).length) ? 'open' : ''}><summary><span>Verbindungen<small>Sync, Apple Health, Mitteilungen, Geld'n Stuff</small></span></summary>
   ${sbSection()}
+  ${geSection()}
   ${sbSt() ? `<details class="sub" data-k="s-Apple Health"><summary>Apple Health</summary>
     <small class="mut">Kurzbefehl „${HL_SC}“: Schlaf, Ruhepuls, HRV, Schritte. Füllt nur leere Felder.</small>
     <div class="kv"><span>Letzte Daten</span><span>${(() => { const k = Object.keys(hlAll()).sort(); return k.length ? parse(k[k.length - 1]).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' }) : 'noch keine'; })()}</span></div>
@@ -1280,7 +1282,94 @@ function copy(txt, msg) {
   if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => toast(msg), fb); else fb();
 }
 function openSheet(html) { $('#sbody').innerHTML = html; $('#sheet').hidden = false; document.body.classList.add('noscroll'); }
-function closeSheet() { $('#sheet').hidden = true; S.wxs = 0; S.sp = null; S.ed = null; S.ci = null; S.mo = null; S.wr = null; TP.on = false; document.body.classList.remove('noscroll');  vpFix(); }
+function closeSheet() { $('#sheet').hidden = true; S.wxs = 0; S.sp = null; S.ed = null; S.ci = null; S.mo = null; S.wr = null; S.gd = null; TP.on = false; document.body.classList.remove('noscroll');  vpFix(); }
+
+/* ---------- Ausgabe in Geld'n Stuff (4.20) ----------
+   Gegenstelle: eigenes Apps Script „Geld Eingang“ (Repo Geld-n-Stuff-App, extern/Eingang.gs). Kann nur Ausgaben eintragen und den letzten Eintrag rückgängig machen.
+   Adresse und Passwort nur in localStorage „tracker-geld“ ({url, key}), nie im Code. Kategorien zwischengespeichert in „tracker-geld-lists“. */
+function geCfg() { try { return JSON.parse(localStorage.getItem('tracker-geld')) || {}; } catch (e) { return {}; } }
+function geOk() { const c = geCfg(); return !!(c.url && c.key); }
+function geLists() { try { return JSON.parse(localStorage.getItem('tracker-geld-lists')); } catch (e) { return null; } }
+const GE_IC = { 'Essen': ['g_essen', 'o'], 'Sonstige Ausgabe': ['g_beleg', 'p'], 'Einkaufen': ['g_einkauf', 'g'], 'Bestellen': ['g_bestellen', 'o'], 'Mensa Essen': ['g_mensa', 'p'], 'OnTheGo': ['g_onthego', 'y'], 'Restaurant': ['g_restaurant', 'r'], 'Cafe und Kaffee': ['g_cafe', 'y'], 'ToGoodToGo': ['g_tgtg', 'g'], 'Haushalt': ['g_haushalt', 'p'], 'Drogerie': ['g_drogerie', 'v'], 'Kleidung': ['g_kleidung', 'r'], 'Sport und Fahrrad': ['g_rad', 'g'], 'Technik': ['g_technik', 'p'], 'Freizeit und Ausflüge': ['g_freizeit', 'v'], 'Mobilität': ['g_mobil', 'p'], 'Geschenke': ['g_geschenk', 'r'], 'Urlaub': ['g_urlaub', 'y'], 'Uni': ['g_uni', 'v'], 'Sonstiges': ['g_sonst', 'n'] };
+const geIc = n => { const [g, h] = GE_IC[n] || ['g_punkt', 'n']; return `<span class="gci h-${h}">${gl(g)}</span>`; };
+const geEur = v => Number(String(v).replace(',', '.')).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+async function geCall(body) {
+  const c = geCfg(); let r;
+  try {
+    r = body ? await fetch(c.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ key: c.key }, body)) })
+      : await fetch(c.url + (c.url.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(c.key) + '&a=lists');
+  } catch (e) { throw new Error(navigator.onLine ? 'Tabelle nicht erreichbar' : 'Offline, nichts gespeichert'); }
+  let j; try { j = await r.json(); } catch (e) { throw new Error('Unerwartete Antwort, Adresse prüfen'); }
+  if (!j || !j.ok) throw new Error((j && j.err) || 'Fehler beim Speichern');
+  return j;
+}
+async function geRefresh() {
+  try {
+    const j = await geCall(null); localStorage.setItem('tracker-geld-lists', JSON.stringify({ bereiche: j.bereiche || {}, notizen: j.notizen || {}, t: Date.now() }));
+    if (S.gd) { S.gd.lerr = ''; if (S.gd.step < 2) $('#sbody').innerHTML = gdSheet(); }
+    return j;
+  } catch (e) { if (S.gd) { S.gd.lerr = e.message; if (!geLists()) $('#sbody').innerHTML = gdSheet(); } throw e; }
+}
+function gdSheet() {
+  const g = S.gd, L = geLists(), back = `<button class="gback" data-act="gback" aria-label="Zurück">${gl('left')}</button>`;
+  if (!L) return `<div class="gd"><h3>Ausgabe</h3>${g.lerr ? `<p class="gerr">${esc(g.lerr)}</p><button class="btn" data-act="gretry">Erneut versuchen</button>` : '<p class="mut">Kategorien werden geladen …</p>'}</div>`;
+  if (g.step === 0) return `<div class="gd"><h3>Ausgabe</h3><div class="hgrid two">${Object.keys(L.bereiche).map(b => `<button class="hab gt" data-act="gber" data-v="${esc(b)}">${geIc(b)}<span>${esc(b)}</span></button>`).join('')}</div></div>`;
+  if (g.step === 1) return `<div class="gd"><div class="ghead">${back}<h3>${esc(g.b)}</h3></div><div class="hgrid">${(L.bereiche[g.b] || []).map(k => `<button class="hab gt" data-act="gkat" data-v="${esc(k)}">${geIc(k)}<span>${esc(k)}</span></button>`).join('')}</div></div>`;
+  const tips = ((L.notizen || {})[g.b + '|' + g.k] || (L.notizen || {})[g.b] || []).slice(0, 5), t = todayStr(), y = addDays(t, -1);
+  return `<div class="gd"><div class="ghead">${back}${geIc(g.k)}<h3>${esc(g.k)}</h3></div>
+    <div class="lbl">Betrag</div><div class="gbet"><input id="gbetrag" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${esc(g.betrag)}" data-gd="betrag"><span>€</span></div>
+    <div class="lbl">Notiz</div><input id="gnotiz" type="text" autocomplete="off" placeholder="Optional" value="${esc(g.notiz)}" data-gd="notiz">
+    ${tips.length ? `<div class="chips gtips">${tips.map(n => `<button class="chip ${g.notiz === n ? 'on' : ''}" data-act="gnote" data-v="${esc(n)}"><span>${esc(n)}</span></button>`).join('')}</div>` : ''}
+    <div class="lbl">Datum</div><div class="chips">${[[t, 'Heute'], [y, 'Gestern']].map(([d, l]) => `<button class="chip ${g.datum === d ? 'on' : ''}" data-act="gdat" data-v="${d}" aria-pressed="${g.datum === d}"><span>${l}</span>${g.datum === d ? gl('check', 'chk') : ''}</button>`).join('')}<input type="date" class="gdate ${g.datum !== t && g.datum !== y ? 'on' : ''}" max="${t}" value="${g.datum}" data-gd="datum" aria-label="Anderes Datum"></div>
+    ${g.err ? `<p class="gerr">${esc(g.err)}</p>` : ''}
+    <div class="row ci-nav"><button class="btn pri grow" data-act="gsave" ${g.busy ? 'disabled' : ''}>${g.busy ? 'Speichern …' : 'Speichern'}</button></div></div>`;
+}
+function toastAct(msg, act, label, ms) {
+  const t = $('#toast'); t.innerHTML = `<span>${esc(msg)}</span><button data-act="${act}">${esc(label)}</button>`; t.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; if (act === 'gundo') S.gLast = null; }, ms);
+}
+Object.assign(A, {
+  gopen() { if (!geOk()) { S.tab = 'set'; S.dk['g-verb'] = S.dk['s-Geld'] = true; toast('In den Einstellungen einrichten'); return; } S.gd = { step: 0, betrag: '', notiz: '', datum: todayStr() }; openSheet(gdSheet()); geRefresh().catch(() => { }); return 'noRender'; },
+  gretry() { S.gd.lerr = ''; $('#sbody').innerHTML = gdSheet(); geRefresh().catch(() => { }); return 'noRender'; },
+  gber(el) { S.gd.b = el.dataset.v; S.gd.step = 1; $('#sbody').innerHTML = gdSheet(); return 'noRender'; },
+  gkat(el) { S.gd.k = el.dataset.v; S.gd.step = 2; $('#sbody').innerHTML = gdSheet(); setTimeout(() => { const i = $('#gbetrag'); if (i) i.focus(); }, 50); return 'noRender'; },
+  gback() { S.gd.step = Math.max(0, S.gd.step - 1); S.gd.err = ''; $('#sbody').innerHTML = gdSheet(); return 'noRender'; },
+  gnote(el) { S.gd.notiz = S.gd.notiz === el.dataset.v ? '' : el.dataset.v; $('#sbody').innerHTML = gdSheet(); return 'noRender'; },
+  gdat(el) { S.gd.datum = el.dataset.v; $('#sbody').innerHTML = gdSheet(); return 'noRender'; },
+  async gsave() {
+    const g = S.gd; if (!g || g.busy) return 'noRender';
+    const v = String(g.betrag).replace(/[\s€]/g, '');
+    if (!/^\d{1,6}([.,]\d{1,2})?$/.test(v) || !(Number(v.replace(',', '.')) > 0)) { g.err = 'Betrag prüfen, zum Beispiel 12,50'; $('#sbody').innerHTML = gdSheet(); return 'noRender'; }
+    if (!g.datum || g.datum > todayStr()) { g.err = 'Datum darf nicht in der Zukunft liegen'; $('#sbody').innerHTML = gdSheet(); return 'noRender'; }
+    g.busy = 1; g.err = ''; $('#sbody').innerHTML = gdSheet();
+    try {
+      const j = await geCall({ a: 'save', e: { bereich: g.b, kategorie: g.k, betrag: v.replace('.', ','), notiz: g.notiz.trim(), datum: g.datum } });
+      S.gLast = { jahr: j.jahr, row: j.row, sig: j.sig };
+      if (S.gd === g) closeSheet();
+      toastAct('✓ ' + geEur(v) + ' · ' + g.k + ' gespeichert', 'gundo', 'Rückgängig', 7000);
+    } catch (e) { g.busy = 0; g.err = e.message; if (S.gd === g) $('#sbody').innerHTML = gdSheet(); }
+    return 'noRender';
+  },
+  async gundo() {
+    const u = S.gLast; S.gLast = null; clearTimeout(toast.t); $('#toast').hidden = true; if (!u) return 'noRender';
+    try { const j = await geCall(Object.assign({ a: 'undo' }, u)); toast(j.msg || 'Rückgängig gemacht'); } catch (e) { toast(e.message); }
+    return 'noRender';
+  },
+  async gtest() {
+    if (!geOk()) { toast('Erst Adresse und Passwort eintragen'); return 'noRender'; }
+    toast('Verbinde …');
+    try { const j = await geRefresh(); const n = Object.values(j.bereiche || {}).reduce((a, x) => a + x.length, 0); toast('Verbunden · ' + n + ' Kategorien'); } catch (e) { toast(e.message); }
+    return 'noRender';
+  }
+});
+function geSection() {
+  const c = geCfg();
+  return `<details class="sub" data-k="s-Geld"><summary>Geld'n Stuff</summary>
+    <small class="mut">Ausgaben über das Plus in der Leiste in deine Geld'n-Stuff-Tabelle eintragen. Adresse und Passwort bleiben nur auf diesem Gerät.</small>
+    <label class="mut">Web-App-Adresse („Geld Eingang“)<br><input type="url" data-geld="url" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(c.url || '')}"></label>
+    <div class="mut">Passwort<div class="pw masked${c.key ? ' has' : ''}"><input type="text" data-geld="key" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" value="${esc(c.key || '')}"><span class="pwdots" aria-hidden="true">••••••••••</span><button type="button" class="pweye" data-act="pweye" aria-label="Passwort anzeigen oder verbergen">${gl('eye')}</button></div></div>
+    <button class="btn" data-act="gtest">Verbindung testen</button></details>`;
+}
 
 /* Kleines Menü bei langem Drücken: Bearbeiten, Verstecken, Löschen. Tippen daneben schließt es. */
 function openMenu(kind, id, el) {
@@ -1710,12 +1799,15 @@ document.addEventListener('change', e => {
     if (t.dataset.p === 'type') toast('Gespeichert');
     return;
   }
+  if (t.dataset.gd) return;
+  if (t.dataset.geld) { const c = geCfg(); c[t.dataset.geld] = t.value.trim(); try { localStorage.setItem('tracker-geld', JSON.stringify(c)); } catch (e) { } toast('Gespeichert'); $('#tabs').innerHTML = ''; render(); return; }
   if (t.dataset.sync) { const c = syncCfg(); c[t.dataset.sync] = t.value.trim(); localStorage.setItem(SYNC_KEY, JSON.stringify(c)); toast('Gespeichert'); return; }
   if (t.dataset.cfgv) { const k = t.dataset.cfgv, v = Number(t.value); DB.cfg[k] = k === 'halfLife' ? Math.min(12, Math.max(1, v || 6)) : (v || 400); save(); }
 });
 document.addEventListener('input', e => {
   const t = e.target;
-  if (t.dataset.sync === 'key') t.closest('.pw').classList.toggle('has', !!t.value);
+  if (t.dataset.sync === 'key' || t.dataset.geld === 'key') t.closest('.pw').classList.toggle('has', !!t.value);
+  if (t.dataset.gd && S.gd) { S.gd[t.dataset.gd] = t.value; if (t.dataset.gd === 'datum') { document.querySelectorAll('#sbody .chip[data-act=gdat]').forEach(c => c.classList.toggle('on', c.dataset.v === t.value)); t.classList.toggle('on', ![todayStr(), addDays(todayStr(), -1)].includes(t.value)); } if (S.gd.err) { S.gd.err = ''; const x = $('#sbody .gerr'); if (x) x.remove(); } }
   if (t.dataset.f && t.tagName === 'TEXTAREA') setField(t.dataset.f, t.value.trim() ? t.value : '', t);
   if (t.dataset.rng === 'mood') { const v = Number(t.value), i = Math.round(v), bx = t.closest('.moodbox'), fe = $('.moodemo', bx); if (fe.dataset.n !== String(i)) { fe.innerHTML = face(i); fe.dataset.n = i; } $('.mlab', bx).textContent = MOOD_N[i - 1] + ' · ' + f1(v); bx.classList.remove('unset', 'idle'); }
   if (t.dataset.rng === 'sup.kr') $('.evlab', t.closest('.evbox')).textContent = krLab(t.value);

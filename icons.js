@@ -99,6 +99,28 @@ const TILE = {
 
 /* Zeichen der Oberfläche (Raster 24, Linie in Textfarbe) */
 const GL = {
+  /* Geld'n Stuff (4.20): Kategorien für Ausgaben */
+  g_essen: '<path d="M7 3v6.500a2 2 0 0 0 4 0V3M9 11.500V21M17 21V3c-2.500 1.500-3.500 4-3.500 7.500V13H17"/>',
+  g_beleg: '<path d="M6 3h12v18l-2-1.500-2 1.500-2-1.500-2 1.500-2-1.500-2 1.500z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+  g_einkauf: '<path d="M3 4h2.500l2.200 10.500h10l2-7.500H6.400"/><circle cx="9" cy="19" r="1.500"/><circle cx="17" cy="19" r="1.500"/>',
+  g_bestellen: '<circle cx="6" cy="17" r="2.500"/><circle cx="18" cy="17" r="2.500"/><path d="M8.500 17h7l-1.500-9h3M3.500 13.500h6.500l1.500 3.500M14 8l1.500 6.500"/>',
+  g_mensa: '<circle cx="12" cy="12.500" r="4.500"/><path d="M3 4v4.500a1.500 1.500 0 0 0 3 0V4M4.500 10v10M21 20V4c-1.500 1-2.500 3-2.500 6v3H21"/>',
+  g_onthego: '<path d="M6 8.500h12l-1 12.500H7z"/><path d="M9 8.500V7a3 3 0 0 1 6 0v1.500"/>',
+  g_restaurant: '<path d="M3.500 12h17a8.500 8.500 0 0 1-17 0zM9 21h6"/><path d="M10 12c0-3 1-5.500 3.500-8M14 12c0-2 .500-4 2.500-6"/>',
+  g_cafe: '<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10.500h1.500a2.500 2.500 0 0 1 0 5H16M8.500 3.500v2.500M12 3.500v2.500"/>',
+  g_tgtg: '<path d="M4 9h16l-1.500 11h-13zM4 9l3-5h10l3 5M10 13h4"/>',
+  g_haushalt: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
+  g_drogerie: '<path d="M8 10h8v10a1.500 1.500 0 0 1-1.500 1.500h-5A1.500 1.500 0 0 1 8 20z"/><path d="M10 10V7h4v3M12 7V4h3.500"/>',
+  g_kleidung: '<path d="M8.500 4L4 7l2 4 2-1v10h8V10l2 1 2-4-4.500-3a3.500 3.500 0 0 1-7 0z"/>',
+  g_rad: '<circle cx="6" cy="16" r="3.500"/><circle cx="18" cy="16" r="3.500"/><path d="M6 16l4-7h6l2 7M10 9l3 7H6M8.500 6H12"/>',
+  g_technik: '<rect x="5" y="5.500" width="14" height="10" rx="1.500"/><path d="M3 19h18"/>',
+  g_freizeit: '<path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z"/><path d="M14.500 7.500v1.500M14.500 11.250v1.500M14.500 15v1.500"/>',
+  g_mobil: '<path d="M8 3.500h8a3 3 0 0 1 3 3V14a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V6.500a3 3 0 0 1 3-3zM5 10.500h14M9 21l1.500-4M15 21l-1.500-4"/><path d="M9 13.800v.1M15 13.800v.1" stroke-width="2.800"/>',
+  g_geschenk: '<path d="M4 9h16v3.500H4zM5.500 12.500V20h13v-7.500M12 9v11"/><path d="M12 9c-2-4-5.500-3.500-4.500-1.500S12 9 12 9zm0 0c2-4 5.500-3.500 4.500-1.500S12 9 12 9z"/>',
+  g_urlaub: '<path d="M3.500 12a8.500 8.500 0 0 1 17 0zM12 12v7a1.750 1.750 0 0 1-3.500 0M12 3.500v-1"/>',
+  g_uni: '<path d="M2.500 9L12 4.500 21.500 9 12 13.500z"/><path d="M6.500 11.200v4.300c3 2.500 8 2.500 11 0v-4.300M21.500 9v5"/>',
+  g_sonst: '<path d="M4 7.500l8-4 8 4v9l-8 4-8-4zM4 7.500l8 4 8-4M12 11.500v9"/>',
+  g_punkt: '<circle cx="12" cy="12" r="2.500"/>',
   check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
   right: '<path d="M9.500 5.500L16 12l-6.500 6.500"/>',
   left: '<path d="M14.500 5.500L8 12l6.500 6.500"/>',
