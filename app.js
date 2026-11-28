@@ -1,6 +1,6 @@
 'use strict';
 /* Tracker – Stimmung, Schlaf, Kaffee, Sport, Gewohnheiten. Daten nur lokal (localStorage). */
-const VERSION = '4.18';
+const VERSION = '4.19';
 const KEY = 'tracker-v1';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -373,15 +373,20 @@ function hlSegs(d) {
 const SL_ROWS = [['awake', 'Wach', 'var(--f4)'], ['rem', 'REM', 'var(--t2)'], ['light', 'Kern', 'var(--t3)'], ['deep', 'Tief', 'var(--t4)']];
 function sleepChart(d) {
   const g = hlSegs(d); if (!g) return '';
-  const W = 340, pl = 34, pr = 4, rh = 14, gap = 6, H = SL_ROWS.length * (rh + gap) + 14, span = g.w - g.b;
-  const x = t => pl + (W - pl - pr) * (Math.min(g.w, Math.max(g.b, t)) - g.b) / span, sum = {};
+  // 4.19: Kapseln je Phase, dünne Übergänge zur nächsten Phase, Stundenraster
+  const W = 340, pl = 34, rs = 24, H = SL_ROWS.length * rs + 18, span = g.w - g.b, sum = {}, lv = k => SL_ROWS.findIndex(r => r[0] === k);
+  const x = t => pl + (W - pl) * (Math.min(g.w, Math.max(g.b, t)) - g.b) / span, Y = k => lv(k) * rs + 10;
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Schlafverlauf">`;
-  SL_ROWS.forEach(([k, lab], i) => { const y = i * (rh + gap); s += `<rect x="${pl}" y="${y}" width="${W - pl - pr}" height="${rh}" rx="3" fill="var(--inset)"/><text x="0" y="${y + rh - 3}">${lab}</text>`; });
-  g.L.forEach(v => { const i = SL_ROWS.findIndex(r => r[0] === v.k), x0 = x(v.s), x1 = x(v.e); sum[v.k] = (sum[v.k] || 0) + (Math.min(g.w, +v.e) - Math.max(g.b, +v.s)) / 60000;
-    s += `<rect x="${x0}" y="${i * (rh + gap)}" width="${Math.max(1.5, x1 - x0)}" height="${rh}" rx="2" fill="${SL_ROWS[i][2]}"/>`; });
-  const yT = H - 2, h0 = new Date(g.b); h0.setMinutes(0, 0, 0);
-  for (let t = h0.getTime() + 3600000; t < g.w; t += 3600000) { const xx = x(t); if (xx - pl > 44 && W - pr - xx > 44 && new Date(t).getHours() % 2 === 0) s += `<line x1="${xx}" x2="${xx}" y1="0" y2="${H - 14}" stroke="var(--line)" stroke-dasharray="2 3"/><text x="${xx}" y="${yT}" text-anchor="middle">${new Date(t).getHours()}</text>`; }
-  s += `<text x="${pl}" y="${yT}">${hm(new Date(g.b))}</text><text x="${W - pr}" y="${yT}" text-anchor="end">${hm(new Date(g.w))}</text></svg>`;
+  SL_ROWS.forEach(([, lab], i) => { s += `<text x="0" y="${i * rs + 14}">${lab}</text>`; });
+  const h0 = new Date(g.b); h0.setMinutes(0, 0, 0);
+  for (let t = h0.getTime() + 3600000; t < g.w; t += 3600000) s += `<line x1="${x(t)}" x2="${x(t)}" y1="0" y2="${H - 22}" stroke="var(--line)" stroke-dasharray="2 3"/>`;
+  let pv = null;
+  g.L.forEach(v => { const x0 = x(v.s), y = Y(v.k); if (pv) { const k = lv(pv.k) < lv(v.k) ? v.k : pv.k; s += `<line class="sltr" x1="${x0}" x2="${x0}" y1="${Math.min(pv.y, y)}" y2="${Math.max(pv.y, y)}" stroke="${SL_ROWS[lv(k)][2]}" stroke-width="2" opacity=".55"/>`; } pv = { y, k: v.k }; });
+  g.L.forEach(v => { const x0 = x(v.s), x1 = x(v.e); sum[v.k] = (sum[v.k] || 0) + (Math.min(g.w, +v.e) - Math.max(g.b, +v.s)) / 60000;
+    s += `<rect class="slcap" x="${x0}" y="${Y(v.k) - 8}" width="${Math.max(5, x1 - x0)}" height="16" rx="5" fill="${SL_ROWS[lv(v.k)][2]}"/>`; });
+  const yT = H - 2;
+  for (let t = h0.getTime() + 3600000; t < g.w; t += 3600000) { const xx = x(t); if (xx - pl > 44 && W - xx > 44 && new Date(t).getHours() % 2 === 0) s += `<text x="${xx}" y="${yT}" text-anchor="middle">${new Date(t).getHours()}</text>`; }
+  s += `<text x="${pl}" y="${yT}">${hm(new Date(g.b))}</text><text x="${W}" y="${yT}" text-anchor="end">${hm(new Date(g.w))}</text></svg>`;
   const leg = SL_ROWS.filter(([k]) => sum[k]).map(([k, lab, c]) => `<span><i style="background:${c}"></i>${lab}\u00a0${fmtDur(Math.round(sum[k])).replace(' h', '').replace(' ', '\u00a0')}</span>`).join('');
   return `<div class="slchart">${s}<div class="slleg">${leg}</div></div>`;
 }

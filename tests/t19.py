@@ -18,7 +18,7 @@ with sync_playwright() as p:
     pg.goto('http://localhost:8772/'); pg.wait_for_timeout(800)
     pg.evaluate("hlFill();DB.cfg.fold={};S.fold[S.date]=false;render()"); pg.wait_for_timeout(200)
     c = pg.locator('.card.a-sleep')
-    res.append(('diagramm', c.locator('.slchart svg rect').count() == 4 + len(seq), c.locator('.slchart svg rect').count()))
+    res.append(('diagramm', c.locator('.slchart .slcap').count() == len(seq) and c.locator('.slchart .sltr').count() == len(seq) - 1, c.locator('.slchart .slcap').count()))
     leg = c.locator('.slleg').inner_text()
     res.append(('legende', all(x in leg for x in ['Wach 0:06', 'REM 1:25', 'Kern 4:10', 'Tief 1:05']), leg))
     txt = c.inner_text().replace('\u00a0', ' ')

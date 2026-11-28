@@ -238,6 +238,9 @@ Eigenes Zeitrad statt der Browser-Zeitfelder: Stunden 00–23, Minuten in 5-Minu
 ## Version 4.13 (27.11.2026) – Sport als Kacheln
 - Sport-Karte und Check-in Schritt 6: Dreier-Kacheln wie bei den Gewohnheiten (`.hab` in `.hgrid`), Zähler „2ד oben rechts, „Neu“ als Kachel. Namen der Sportarten unverändert (Einträge hängen am Namen).
 
+## Version 4.19 (28.11.2026)
+- Schlafverlauf neu gezeichnet (Variante B): abgerundete Kapseln je Phase auf vier Stufen, dünne Übergangsstriche zur nächsten Phase, Stundenraster gestrichelt, keine Zeilenhintergründe mehr. Verworfen: Höhenprofil, weiche Kurve, feine Linien, Farbstreifen, Ring, Säulen.
+
 ## Version 4.18 (28.11.2026)
 - Schlafscore als Ring mit Zahl (`scoreRing`), Ring zeigt den Anteil an 100. Farbe: unter 55 rot · ab 55 orange · ab 70 gelbgrün · ab 85 grün. Im Kopf der zugeklappten Karte ersetzt der Ring „Score x“.
 
