@@ -238,6 +238,9 @@ Eigenes Zeitrad statt der Browser-Zeitfelder: Stunden 00–23, Minuten in 5-Minu
 ## Version 4.13 (27.11.2026) – Sport als Kacheln
 - Sport-Karte und Check-in Schritt 6: Dreier-Kacheln wie bei den Gewohnheiten (`.hab` in `.hgrid`), Zähler „2ד oben rechts, „Neu“ als Kachel. Namen der Sportarten unverändert (Einträge hängen am Namen).
 
+## Version 4.23 (29.11.2026)
+- `hlApps` liest das echte iOS-Format „Claude (1h 5min);65,199 Min.“: Dauer in Klammern am Namen und „Min.“ werden entfernt.
+
 ## Version 4.22 (29.11.2026) – Meistgenutzte Apps
 - Kurzbefehl schickt zusätzlich `apps_y` = Zeilen „Name;Minuten“ (Wiederholen über die Aktivitäten von gestern, Dauer in Minuten). `hlApps` fasst gleiche Namen zusammen, rundet, sortiert absteigend, speichert höchstens 15 als `day.apps` beim Vortag (Merker `ba`). Schlaf-Karte: aufklappbar „Meistgenutzte Apps“ mit Top 5 und Balken. Websites stehen getrennt neben der App, in der sie liefen. Test t22.
 

@@ -1,6 +1,6 @@
 'use strict';
 /* Tracker – Stimmung, Schlaf, Kaffee, Sport, Gewohnheiten. Daten nur lokal (localStorage). */
-const VERSION = '4.22';
+const VERSION = '4.23';
 const KEY = 'tracker-v1';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -421,9 +421,10 @@ function scoreBox(d) {
   return `<button class="slscore" data-act="tog" data-k="slsc" aria-expanded="${!!S.open.slsc}"><span class="grow"><b>Schlafscore</b> <span class="mut">${SCORE_N(r.v)}${r.part ? ' · vorläufig' : ''}</span></span>${scoreRing(r.v, 'lg')}${gl(S.open.slsc ? 'up' : 'down')}</button>
     ${S.open.slsc ? `<div class="slparts">${r.P.map(([n, m, v]) => `<div class="kv"><span>${n}</span><span>${v == null ? 'noch zu wenig Daten' : Math.round(v) + ' von ' + m}</span></div>`).join('')}${r.part ? '<small class="mut">Regelmäßigkeit und Körper brauchen mindestens 5 Nächte mit Uhrdaten in den letzten 14 Tagen. Bis dahin wird mit den übrigen Teilen gerechnet.</small>' : ''}</div>` : ''}`;
 }
+/* iOS liefert Zeilen wie „Claude (1h 5min);65,199 Min.“ → Klammer am Namen und „Min.“ werden entfernt */
 function hlApps(txt) {
   const M = {};
-  String(txt).split(/\r?\n/).forEach(l => { const i = l.lastIndexOf(';'); if (i < 1) return; const n = l.slice(0, i).trim(), m = parseFloat(l.slice(i + 1).trim().replace(',', '.')); if (n && isFinite(m) && m > 0) M[n] = (M[n] || 0) + m; });
+  String(txt).split(/\r?\n/).forEach(l => { const i = l.lastIndexOf(';'); if (i < 1) return; const n = l.slice(0, i).replace(/\s*\(\s*(\d+\s*h)?\s*(\d+\s*min)?\s*\)\s*$/i, '').trim(), m = parseFloat(l.slice(i + 1).replace(/\s/g, '').replace(',', '.')); if (n && isFinite(m) && m > 0) M[n] = (M[n] || 0) + m; });
   return Object.entries(M).map(([n, m]) => [n, Math.round(m)]).filter(a => a[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 15);
 }
 function appsBox(D) {

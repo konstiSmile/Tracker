@@ -6,7 +6,7 @@ res = []
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     ctx = b.new_context(viewport={'width': 390, 'height': 780}, service_workers='block', timezone_id='Europe/Berlin')
-    ctx.add_init_script("if(!localStorage.getItem('x')){localStorage.setItem('x',1);localStorage.setItem('tracker-fb-off','1');localStorage.setItem('tracker-v1',JSON.stringify({v:1,days:{},cfg:{v:10}}));localStorage.setItem('tracker-health',JSON.stringify({'2026-11-29':{rhr:'55',screen_y:422,apps_y:'Claude;65,2\\nWeb;54\\nClash Royale;48\\nkonstismile.github.io;42\\nChrome;21\\nUhr;0,4\\nKarten;3'}}))}")
+    ctx.add_init_script("if(!localStorage.getItem('x')){localStorage.setItem('x',1);localStorage.setItem('tracker-fb-off','1');localStorage.setItem('tracker-v1',JSON.stringify({v:1,days:{},cfg:{v:10}}));localStorage.setItem('tracker-health',JSON.stringify({'2026-11-29':{rhr:'55',screen_y:422,apps_y:'Claude (1h 5min);65,199 Min.\\nWeb (54min);54,542 Min.\\nClash Royale (48min);48,64 Min.\\nkonstismile.github.io (42min);42,858 Min.\\nChrome (21min);21,3 Min.\\nUhr (0min);0,4 Min.\\nKarten (2h);3 Min.'}}))}")
     ctx.route('https://api.open-meteo.com/**', lambda r: r.fulfill(status=500, body=''))
     pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.clock.install(time=datetime.datetime(2026, 11, 29, 16, 0))
@@ -15,7 +15,7 @@ with sync_playwright() as p:
     res.append(('Vortag', pg.evaluate("day('2026-11-28').screen") == 422 and not pg.evaluate("day('2026-11-29').screen")))
     pg.evaluate("S.date='2026-11-28'; render()")
     res.append(('Anzeige', 'Bildschirm 7:02 h' in pg.inner_text('#app').replace(' ', ' ')))
-    res.append(('Apps', pg.evaluate("JSON.stringify(day('2026-11-28').apps)") == '[["Claude",65],["Web",54],["Clash Royale",48],["konstismile.github.io",42],["Chrome",21],["Karten",3]]', pg.evaluate("JSON.stringify(day('2026-11-28').apps)")))
+    res.append(('Apps', pg.evaluate("JSON.stringify(day('2026-11-28').apps)") == '[["Claude",65],["Web",55],["Clash Royale",49],["konstismile.github.io",43],["Chrome",21],["Karten",3]]', pg.evaluate("JSON.stringify(day('2026-11-28').apps)")))
     pg.click('[data-k=bzapps]')
     t = pg.inner_text('.bzl')
     res.append(('Top 5', 'Claude' in t and '1:05 h' in t and 'Chrome' in t and 'Karten' not in t, t))
