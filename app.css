@@ -440,7 +440,7 @@ html::after{content:"";position:fixed;left:0;right:0;top:auto;bottom:0;height:ca
 .gback{width:var(--tap);height:var(--tap);margin:-8px 0 -8px -12px;display:grid;place-items:center;color:var(--mut);border-radius:50%}
 .gci{--h:#8A7475;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--h) 16%,transparent);color:var(--h)}
 .gci .gl{width:22px;height:22px;stroke-width:2}
-.h-o{--h:#C9753F}.h-y{--h:#B8892B}.h-g{--h:#5A8F55}.h-p{--h:#357379}.h-v{--h:#7E6394}.h-r{--h:#B85F69}.h-n{--h:#8A7475}
+.h-o{--h:#C9753F}.h-y{--h:#B8892B}.h-g{--h:#5A8F55}.h-p{--h:#357379}.h-v{--h:#7E6394}.h-r{--h:#B85F69}.h-n{--h:#8A7475}.h-b{--h:#4F7FA8}
 [data-theme=dark] .gci{background:color-mix(in srgb,var(--h) 26%,transparent);color:color-mix(in srgb,var(--h) 55%,#fff)}
 .hab.gt{gap:8px}
 .gd .hgrid.two .hab{min-height:104px;font-size:15px}

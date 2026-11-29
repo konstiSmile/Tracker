@@ -1,6 +1,6 @@
 'use strict';
 /* Tracker – Stimmung, Schlaf, Kaffee, Sport, Gewohnheiten. Daten nur lokal (localStorage). */
-const VERSION = '4.26';
+const VERSION = '4.27';
 const KEY = 'tracker-v1';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -428,14 +428,15 @@ function hlApps(txt) {
   return Object.entries(M).map(([n, m]) => [n, Math.round(m)]).filter(a => a[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 40);
 }
 /* 4.24: Bildschirmzeit als eigene Karte, Apps nach Kategorien. Zuordnung: eigene Wahl (DB.cfg.appcat) vor Standardliste, sonst „Andere“. */
-const BZ_CAT = [['ki', 'KI', 'h-v'], ['uni', 'Lernen/Uni', 'h-g'], ['soz', 'Sozial', 'h-r'], ['unt', 'Unterhaltung', 'h-o'], ['mob', 'Mobilität', 'h-p'], ['wz', 'Werkzeuge', 'h-y'], ['and', 'Andere', 'h-n']];
+const BZ_CAT = [['ki', 'KI', 'h-v'], ['uni', 'Lernen/Uni', 'h-g'], ['kom', 'Kommunikation', 'h-b'], ['soz', 'Sozial', 'h-r'], ['unt', 'Unterhaltung', 'h-o'], ['mob', 'Mobilität', 'h-p'], ['wz', 'Werkzeuge', 'h-y'], ['and', 'Andere', 'h-n']];
 const BZ_DEF = (() => { const M = {}, L = {
-  ki: 'chatgpt,claude,gemini,perplexity,copilot,microsoft copilot,le chat,mistral,deepl,chatgpt.com,chat.openai.com,claude.ai,gemini.google.com,perplexity.ai',
-  uni: 'moodle,notability,goodnotes,goodnotes 5,anki,ankimobile,duolingo,studydrive,tum campus,campus,lmu,ilias,zotero,pdf expert,adobe acrobat,acrobat,bücher,books,kindle,lernkiste,altklausuren,wolframalpha,geogebra,photomath,quizlet,simpleclub,studocu',
-  soz: 'whatsapp,instagram,telegram,signal,nachrichten,messages,snapchat,bereal,reddit,x,twitter,threads,facebook,messenger,discord,linkedin,tiktok,telefon,phone,facetime,jodel,pinterest,instagram.com,reddit.com,x.com,facebook.com,tiktok.com',
-  unt: 'youtube,netflix,disney+,prime video,amazon prime video,joyn,ard mediathek,zdfmediathek,zdf,arte,rtl+,wow,apple tv,tv,spotify,musik,music,podcasts,twitch,crunchyroll,clash royale,clash of clans,brawl stars,candy crush saga,subway surfers,pokémon go,chess,schach,8 ball pool,youtube.com,netflix.com,twitch.tv,disneyplus.com',
+  ki: 'chatgpt,claude,gemini,perplexity,copilot,microsoft copilot,le chat,mistral,deepl,chatgpt.com,chat.openai.com,gemini.google.com,perplexity.ai',
+  uni: 'claude.ai,konstismile.github.io,moodle,notability,goodnotes,goodnotes 5,anki,ankimobile,duolingo,studydrive,tum campus,campus,lmu,ilias,zotero,pdf expert,adobe acrobat,acrobat,bücher,books,kindle,lernkiste,altklausuren,wolframalpha,geogebra,photomath,quizlet,simpleclub,studocu',
+  kom: 'whatsapp,signal,telegram,nachrichten,messages,telefon,phone,facetime,messenger,threema,web.whatsapp.com',
+  soz: 'instagram,snapchat,bereal,reddit,x,twitter,threads,facebook,discord,linkedin,tiktok,jodel,pinterest,instagram.com,reddit.com,x.com,facebook.com,tiktok.com',
+  unt: 'youtube,netflix,disney+,prime video,amazon prime video,joyn,ard mediathek,zdfmediathek,zdf,arte,rtl+,wow,apple tv,tv,spotify,musik,music,podcasts,twitch,crunchyroll,colonist,colonist.io,clash royale,clash of clans,brawl stars,candy crush saga,subway surfers,pokémon go,chess,schach,8 ball pool,youtube.com,netflix.com,twitch.tv,disneyplus.com',
   mob: 'google maps,karten,maps,db navigator,mvgo,mvg fahrinfo,mvg,flixbus,uber,bolt,freenow,free now,tier,lime,voi,share now,miles,nextbike,mvg rad,trainline,omio,citymapper,öffi,google.com/maps,maps.google.com',
-  wz: 'mail,gmail,outlook,kalender,calendar,google calendar,notizen,notes,erinnerungen,reminders,kamera,camera,fotos,photos,einstellungen,settings,rechner,calculator,wetter,weather,uhr,clock,dateien,files,google drive,drive,notion,google docs,docs,word,excel,kurzbefehle,shortcuts,scriptable,wallet,app store,health,fitness,authenticator,google authenticator,paypal,sparkasse,n26,trade republic,dkb,ing,comdirect,revolut,tracker,geld\'n stuff,scanner pro,übersetzen,translate,taschenlampe,find my,wo ist?,amazon,kleinanzeigen'
+  wz: 'web,chrome,safari,mail,gmail,outlook,kalender,calendar,google calendar,notizen,notes,erinnerungen,reminders,kamera,camera,fotos,photos,einstellungen,settings,rechner,calculator,wetter,weather,uhr,clock,dateien,files,google drive,drive,notion,google docs,docs,word,excel,kurzbefehle,shortcuts,scriptable,wallet,app store,health,fitness,authenticator,google authenticator,paypal,sparkasse,n26,trade republic,dkb,ing,comdirect,revolut,tracker,geld\'n stuff,scanner pro,übersetzen,translate,taschenlampe,find my,wo ist?,amazon,kleinanzeigen'
 }; Object.entries(L).forEach(([c, t]) => t.split(',').forEach(n => { M[n.trim()] = c; })); return M; })();
 function bzCat(n) {
   const own = (DB.cfg.appcat || {})[n]; if (own) return own;

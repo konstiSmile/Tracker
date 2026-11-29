@@ -238,6 +238,9 @@ Eigenes Zeitrad statt der Browser-Zeitfelder: Stunden 00–23, Minuten in 5-Minu
 ## Version 4.13 (27.11.2026) – Sport als Kacheln
 - Sport-Karte und Check-in Schritt 6: Dreier-Kacheln wie bei den Gewohnheiten (`.hab` in `.hgrid`), Zähler „2ד oben rechts, „Neu“ als Kachel. Namen der Sportarten unverändert (Einträge hängen am Namen).
 
+## Version 4.27 (29.11.2026)
+- Neue Kategorie Kommunikation (`kom`, Farbe `.h-b`): WhatsApp, Signal, Telegram, Nachrichten, Telefon, FaceTime u. a. (vorher Sozial). claude.ai und konstismile.github.io → Lernen/Uni, Web/Chrome/Safari → Werkzeuge, Colonist → Unterhaltung.
+
 ## Version 4.26 (29.11.2026)
 - 4.25 zurückgenommen: Bildschirmzeit bleibt nur beim Tag, zu dem sie gehört (Vortag des Health-Laufs).
 
