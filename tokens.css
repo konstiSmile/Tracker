@@ -91,6 +91,12 @@
   --on:#14302C;--acc:#3F6F5C;--glow:rgba(111,160,143,.55);
   --t1:#DDE6CF;--t2:#A9BD94;--t3:#5E957F;--t4:#2F5F63}
 
+.a-screen{ /* Schiefer → Violett */
+  --g:linear-gradient(135deg,#4F6F8F 0%,#7E6394 100%);
+  --gs:linear-gradient(135deg,#4F6F8F 0%,#7E6394 100%);
+  --on:#FFF8EE;--acc:#46637F;--glow:rgba(79,111,143,.5);
+  --t1:#D6DEE8;--t2:#9DB0C6;--t3:#5F7E9C;--t4:#3B4F6B}
+
 /* Illustrationen: flach, ohne Konturen, vier Töne aus der Tonleiter des Bereichs */
 .ic{width:32px;height:32px;flex:none;display:block}
 .ic .a{fill:var(--t1)}.ic .b{fill:var(--t2)}.ic .c{fill:var(--t3)}.ic .d{fill:var(--t4)}.ic .p{fill:var(--paper)}
@@ -115,4 +121,5 @@
 [data-theme=dark] .a-coffee{--acc:#EDBE74}
 [data-theme=dark] .a-sport{--acc:#8FC0C0}
 [data-theme=dark] .a-habit{--acc:#A9BD94}
+[data-theme=dark] .a-screen{--acc:#A9BED6}
 :root{color-scheme:light}

@@ -1,4 +1,4 @@
-# 4.21: Bildschirmzeit (screen_y, Minuten) aus dem Health-Lauf landet beim Vortag und steht in der Zeile unter dem Schlaf.
+# 4.21/4.24: Bildschirmzeit landet beim Vortag; eigene Karte mit Kategorien, Zuordnung per Antippen.
 import subprocess, time, datetime, json
 from playwright.sync_api import sync_playwright
 srv = subprocess.Popen(['python3', '-m', 'http.server', '8771'], cwd='/home/claude/tracker', stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
@@ -14,12 +14,20 @@ with sync_playwright() as p:
     pg.evaluate("hlFill(); save(); render()")
     res.append(('Vortag', pg.evaluate("day('2026-11-28').screen") == 422 and not pg.evaluate("day('2026-11-29').screen")))
     pg.evaluate("S.date='2026-11-28'; render()")
-    res.append(('Anzeige', 'Bildschirm 7:02 h' in pg.inner_text('#app').replace(' ', ' ')))
+    res.append(('Karte', pg.locator('.card.a-screen').count() == 1 and '7:02' in pg.inner_text('.card.a-screen')))
+    res.append(('nicht mehr im Schlaf', 'Bildschirm' not in pg.inner_text('.card.a-sleep')))
     res.append(('Apps', pg.evaluate("JSON.stringify(day('2026-11-28').apps)") == '[["Claude",65],["Web",55],["Clash Royale",49],["konstismile.github.io",43],["Chrome",21],["Karten",3]]', pg.evaluate("JSON.stringify(day('2026-11-28').apps)")))
-    pg.click('[data-k=bzapps]')
-    t = pg.inner_text('.bzl')
-    res.append(('Top 5', 'Claude' in t and '1:05 h' in t and 'Chrome' in t and 'Karten' not in t, t))
-    pg.locator('.card.a-sleep').screenshot(path='/tmp/bz.png')
+    t = pg.inner_text('.bzcats')
+    res.append(('Kategorien', all(x in t for x in ['KI', 'Unterhaltung', 'Mobilität', 'Andere']) and t.index('KI') < t.index('Andere'), t))
+    pg.click('[data-k=bz_and]'); t = pg.inner_text('.bzapps')
+    res.append(('Andere', 'Web' in t and 'konstismile.github.io' in t and 'Chrome' in t and 'Claude' not in t, t))
+    pg.click('.bzapp[data-n=Chrome]'); pg.click('.bzpick [data-c=wz]')
+    res.append(('zuordnen', pg.evaluate("DB.cfg.appcat.Chrome") == 'wz' and 'Werkzeuge' in pg.inner_text('.bzcats')))
+    pg.click('[data-k=bz_ki]')
+    pg.locator('.card.a-screen').screenshot(path='/tmp/bz.png')
+    pg.evaluate("S.open.bz_and=0; S.open.bz_ki=0; render()")
+    pg.click('[data-k=bz_wz]'); pg.click('.bzapp[data-n=Chrome]'); pg.click('.bzpick [data-c=and]')
+    res.append(('zurück auf Standard', not ('Chrome' in (pg.evaluate("DB.cfg.appcat") or {}))))
     pg.evaluate("delete day('2026-11-28').screen; hlFill(); render()")
     res.append(('nach Löschen nicht wieder', not pg.evaluate("day('2026-11-28').screen")))
     res.append(('fehler', not errs, errs))

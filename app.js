@@ -1,6 +1,6 @@
 'use strict';
 /* Tracker – Stimmung, Schlaf, Kaffee, Sport, Gewohnheiten. Daten nur lokal (localStorage). */
-const VERSION = '4.23';
+const VERSION = '4.24';
 const KEY = 'tracker-v1';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -425,13 +425,37 @@ function scoreBox(d) {
 function hlApps(txt) {
   const M = {};
   String(txt).split(/\r?\n/).forEach(l => { const i = l.lastIndexOf(';'); if (i < 1) return; const n = l.slice(0, i).replace(/\s*\(\s*(\d+\s*h)?\s*(\d+\s*min)?\s*\)\s*$/i, '').trim(), m = parseFloat(l.slice(i + 1).replace(/\s/g, '').replace(',', '.')); if (n && isFinite(m) && m > 0) M[n] = (M[n] || 0) + m; });
-  return Object.entries(M).map(([n, m]) => [n, Math.round(m)]).filter(a => a[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 15);
+  return Object.entries(M).map(([n, m]) => [n, Math.round(m)]).filter(a => a[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 40);
 }
-function appsBox(D) {
-  const L = D.apps || []; if (!L.length) return '';
-  const top = L.slice(0, 5), mx = top[0][1], fm = m => m < 60 ? m + ' min' : fmtDur(m);
-  return `<button class="morehid bzbtn" data-act="tog" data-k="bzapps" aria-expanded="${!!S.open.bzapps}"><span>Meistgenutzte Apps</span>${gl(S.open.bzapps ? 'up' : 'down')}</button>
-    ${S.open.bzapps ? `<div class="bzl">${top.map(([n, m]) => `<span class="bzn">${esc(n)}</span><span class="bzb"><i style="width:${Math.max(4, m / mx * 100)}%"></i></span><span class="bzm">${fm(m)}</span>`).join('')}</div>` : ''}`;
+/* 4.24: Bildschirmzeit als eigene Karte, Apps nach Kategorien. Zuordnung: eigene Wahl (DB.cfg.appcat) vor Standardliste, sonst „Andere“. */
+const BZ_CAT = [['ki', 'KI', 'h-v'], ['uni', 'Lernen/Uni', 'h-g'], ['soz', 'Sozial', 'h-r'], ['unt', 'Unterhaltung', 'h-o'], ['mob', 'Mobilität', 'h-p'], ['wz', 'Werkzeuge', 'h-y'], ['and', 'Andere', 'h-n']];
+const BZ_DEF = (() => { const M = {}, L = {
+  ki: 'chatgpt,claude,gemini,perplexity,copilot,microsoft copilot,le chat,mistral,deepl,chatgpt.com,chat.openai.com,claude.ai,gemini.google.com,perplexity.ai',
+  uni: 'moodle,notability,goodnotes,goodnotes 5,anki,ankimobile,duolingo,studydrive,tum campus,campus,lmu,ilias,zotero,pdf expert,adobe acrobat,acrobat,bücher,books,kindle,lernkiste,altklausuren,wolframalpha,geogebra,photomath,quizlet,simpleclub,studocu',
+  soz: 'whatsapp,instagram,telegram,signal,nachrichten,messages,snapchat,bereal,reddit,x,twitter,threads,facebook,messenger,discord,linkedin,tiktok,telefon,phone,facetime,jodel,pinterest,instagram.com,reddit.com,x.com,facebook.com,tiktok.com',
+  unt: 'youtube,netflix,disney+,prime video,amazon prime video,joyn,ard mediathek,zdfmediathek,zdf,arte,rtl+,wow,apple tv,tv,spotify,musik,music,podcasts,twitch,crunchyroll,clash royale,clash of clans,brawl stars,candy crush saga,subway surfers,pokémon go,chess,schach,8 ball pool,youtube.com,netflix.com,twitch.tv,disneyplus.com',
+  mob: 'google maps,karten,maps,db navigator,mvgo,mvg fahrinfo,mvg,flixbus,uber,bolt,freenow,free now,tier,lime,voi,share now,miles,nextbike,mvg rad,trainline,omio,citymapper,öffi,google.com/maps,maps.google.com',
+  wz: 'mail,gmail,outlook,kalender,calendar,google calendar,notizen,notes,erinnerungen,reminders,kamera,camera,fotos,photos,einstellungen,settings,rechner,calculator,wetter,weather,uhr,clock,dateien,files,google drive,drive,notion,google docs,docs,word,excel,kurzbefehle,shortcuts,scriptable,wallet,app store,health,fitness,authenticator,google authenticator,paypal,sparkasse,n26,trade republic,dkb,ing,comdirect,revolut,tracker,geld\'n stuff,scanner pro,übersetzen,translate,taschenlampe,find my,wo ist?,amazon,kleinanzeigen'
+}; Object.entries(L).forEach(([c, t]) => t.split(',').forEach(n => { M[n.trim()] = c; })); return M; })();
+function bzCat(n) {
+  const own = (DB.cfg.appcat || {})[n]; if (own) return own;
+  const k = String(n).toLowerCase().trim(), d = k.replace(/^www\./, '');
+  if (BZ_DEF[k]) return BZ_DEF[k];
+  if (BZ_DEF[d]) return BZ_DEF[d];
+  if (/\./.test(d)) { const hit = Object.keys(BZ_DEF).find(x => x.includes('.') && (d === x || d.endsWith('.' + x))); if (hit) return BZ_DEF[hit]; }
+  return 'and';
+}
+const bzFm = m => m < 60 ? m + ' min' : fmtDur(m);
+function bzGroups(D) {
+  const G = {}; (D.apps || []).forEach(([n, m]) => { const c = bzCat(n); (G[c] || (G[c] = { m: 0, L: [] })).m += m; G[c].L.push([n, m]); });
+  return BZ_CAT.filter(([c]) => G[c]).map(([c, l, h]) => ({ c, l, h, m: G[c].m, L: G[c].L })).sort((a, b) => (a.c === 'and') - (b.c === 'and') || b.m - a.m);
+}
+function screenBox(D) {
+  const G = bzGroups(D), mx = Math.max(1, ...G.map(g => g.m)), tot = D.screen || G.reduce((a, g) => a + g.m, 0);
+  const pick = n => S.bzpick === n ? `<div class="bzpick">${BZ_CAT.map(([c, l, h]) => `<button class="chip ${bzCat(n) === c ? 'on' : ''}" data-act="bzset" data-n="${esc(n)}" data-c="${c}"><i class="bzd ${h}"></i>${l}</button>`).join('')}</div>` : '';
+  return `<div class="bztot"><span class="big">${fmtDur(tot)}</span><small class="mut">${D.screen ? 'Apps und Websites' : 'Summe der Apps'}</small></div>
+    ${G.length ? `<div class="bzcats">${G.map(g => { const o = !!S.open['bz_' + g.c]; return `<button class="bzrow" data-act="tog" data-k="bz_${g.c}" aria-expanded="${o}"><i class="bzd ${g.h}"></i><span class="bzc"><span>${g.l}</span><span class="bzb ${g.h}"><i style="width:${Math.max(3, g.m / mx * 100)}%"></i></span></span><span class="bzm">${bzFm(g.m)}</span>${gl(o ? 'up' : 'down')}</button>
+      ${o ? `<div class="bzapps">${g.L.map(([n, m]) => `<button class="bzapp" data-act="bzpick" data-n="${esc(n)}"><span class="bzn">${esc(n)}</span><span class="bzm">${bzFm(m)}</span></button>${pick(n)}`).join('')}${g.c === 'and' ? '<small class="mut">App antippen, um sie einer Kategorie zuzuordnen.</small>' : ''}</div>` : ''}`; }).join('')}</div>` : ''}`;
 }
 /* Leere Felder der letzten 14 Tage aus den Health-Daten füllen. Rückgabe: ob sich etwas geändert hat. */
 function hlFill() {
@@ -744,8 +768,7 @@ function viewHeute() {
     <div class="grow sldur"><small>${sl.score ? 'Uhr-Score ' + sl.score : sl.src === 'uhr' ? 'von der Uhr' : ''}</small><div class="big">${fmtDur(dur)}</div></div></div>
     ${slc}
     ${scoreBox(d)}
-    ${(!slc && (sl.deep || sl.rem)) || sl.rhr || sl.hrv || D.steps || D.screen ? `<small class="mut hlrow">${[!slc && sl.deep ? 'Tief ' + fmtDur(sl.deep).replace(' h', '') : '', !slc && sl.rem ? 'REM ' + fmtDur(sl.rem).replace(' h', '') : '', sl.rhr ? 'Ruhepuls ' + sl.rhr : '', sl.hrv ? 'HRV ' + sl.hrv + ' ms' : '', D.steps ? D.steps.toLocaleString('de-DE') + ' Schritte' : '', D.screen ? 'Bildschirm ' + fmtDur(D.screen) : ''].filter(Boolean).map(x => x.replace(/ /g, '\u00a0')).join(' · ')}</small>` : ''}
-    ${appsBox(D)}
+    ${(!slc && (sl.deep || sl.rem)) || sl.rhr || sl.hrv || D.steps ? `<small class="mut hlrow">${[!slc && sl.deep ? 'Tief ' + fmtDur(sl.deep).replace(' h', '') : '', !slc && sl.rem ? 'REM ' + fmtDur(sl.rem).replace(' h', '') : '', sl.rhr ? 'Ruhepuls ' + sl.rhr : '', sl.hrv ? 'HRV ' + sl.hrv + ' ms' : '', D.steps ? D.steps.toLocaleString('de-DE') + ' Schritte' : ''].filter(Boolean).map(x => x.replace(/ /g, '\u00a0')).join(' · ')}</small>` : ''}
     ${sl.q || sl.fall || sl.note ? `<small class="mut slsum">${[sl.q ? REST_N[sl.q - 1] : '', sl.fall ? FALL_N[sl.fall] : ''].filter(Boolean).join(' · ')}${sl.note ? `<br>${esc(sl.note)}` : ''}</small>` : ''}
     <button class="more" data-act="moopen"><span>${D.mo ? 'Morgen-Check-in ändern' : 'Morgen-Check-in'}</span>${D.mo ? gl('check') : gl('right')}</button>
 `;
@@ -774,11 +797,13 @@ function viewHeute() {
     ${S.open.hauto ? `<div class="hgrid two">${AUTO_H.map(a => autoHab(a, d)).join('')}</div>` : ''}
     ${hintLP('Lange drücken: bearbeiten, verstecken, löschen')}
 `;
+  P.screen = D.screen || (D.apps || []).length ? screenBox(D) : '';
   const M = {
     mood: ['Stimmung', '', mlog.length ? (mlog.length > 1 ? 'Ø ' : '') + f1(m.v) + ' · ' + MOOD_N[Math.round(m.v) - 1] : 'offen'],
     sleep: ['Schlaf', `Nacht auf ${isToday ? 'heute' : 'diesen Tag'}`, dur != null ? fmtDur(dur) + (sleepScore(d) ? ' ' + scoreRing(sleepScore(d).v) : sl.q ? ' · ' + REST_N[sl.q - 1] : '') : 'offen'],
     coffee: ['Koffein', `${mg} / ${lim} mg`, `${mg} / ${lim} mg`],
     sport: ['Sport', sp.length ? sp.length + '×' : '', sp.length ? sp.length + '×' : 'offen'],
+    screen: ['Bildschirm', '', D.screen || (D.apps || []).length ? fmtDur(D.screen || (D.apps || []).reduce((a, x) => a + x[1], 0)) : ''],
     habit: ['Gewohnheiten', posVis.length ? `${posDone} von ${posVis.length}` : '', posVis.length ? `${posDone} von ${posVis.length}` : '']
   };
   if (S.slf[d] == null) S.slf[d] = !!(sl.bed && sl.wake && sl.q);   // Schlaf klappt zu, wenn er beim Öffnen schon vollständig ist
@@ -792,7 +817,7 @@ function viewHeute() {
     + (isToday && hr >= 17 && !D.ci ? `<section class="card cta"><div class="chead a-mood" role="button" tabindex="0" data-act="ciopen"><div class="tile on-g">${tile('mood')}</div><h3>Abend-Check-in<small>7 kurze Schritte, etwa eine Minute</small></h3>${gl('right', 'fchev')}</div></section>` : '');
   const foot = `<section class="card"><h3>Tagesnotiz</h3><textarea data-f="day.note" placeholder="Wie war der Tag insgesamt?">${esc(D.note || '')}</textarea></section>
   <button class="more cilink" data-act="ciopen"><span>${D.ci ? 'Check-in erledigt · nochmal durchgehen' : 'Check-in für diesen Tag starten'}</span>${D.ci ? gl('check') : gl('right')}</button>`;
-  return head + top + order.map(card).join('') + foot;
+  return head + top + order.flatMap(k => k === 'sleep' && P.screen ? [k, 'screen'] : [k]).map(card).join('') + foot;
 }
 /* Automatische Gewohnheiten (4.7): werden aus den Einträgen berechnet, nicht gespeichert. f(d) = true/false/null (null = noch offen oder keine Daten). */
 const AUTO_H = [
@@ -1091,6 +1116,8 @@ const A = {
   dnext() { if (S.date < todayStr()) S.date = addDays(S.date, 1); },
   dtoday() { S.date = todayStr(); },
   tog(el) { S.open[el.dataset.k] = !S.open[el.dataset.k]; },
+  bzpick(el) { const n = el.dataset.n; S.bzpick = S.bzpick === n ? null : n; },
+  bzset(el) { const n = el.dataset.n, c = el.dataset.c, A = DB.cfg.appcat || (DB.cfg.appcat = {}); const def = (() => { const o = A[n]; delete A[n]; const r = bzCat(n); if (o) A[n] = o; return r; })(); if (c === def) delete A[n]; else A[n] = c; S.bzpick = null; save(); },
   msel(el) { markSeen('mood'); const on = S.ma && S.ma.id === el.dataset.id && moodAct(day(S.date).mood); S.ma = on ? null : { id: el.dataset.id, d: S.date, at: Date.now() }; },
   mnew() { S.ma = null; toast('Aufs Feld tippen für die nächste Stimmung'); },
   mdel(el) { const o = sec(S.date, 'mood'); o.log = moodLog(o).filter(x => x.id !== el.dataset.id); if (S.ma && S.ma.id === el.dataset.id) S.ma = null; moodSync(o); cleanDay(S.date); save(); },

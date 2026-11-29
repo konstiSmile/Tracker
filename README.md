@@ -238,6 +238,11 @@ Eigenes Zeitrad statt der Browser-Zeitfelder: Stunden 00–23, Minuten in 5-Minu
 ## Version 4.13 (27.11.2026) – Sport als Kacheln
 - Sport-Karte und Check-in Schritt 6: Dreier-Kacheln wie bei den Gewohnheiten (`.hab` in `.hgrid`), Zähler „2ד oben rechts, „Neu“ als Kachel. Namen der Sportarten unverändert (Einträge hängen am Namen).
 
+## Version 4.24 (29.11.2026) – Bildschirmzeit als eigene Karte
+- Neue Karte „Bildschirm“ (Bereich `a-screen`, Schiefer → Violett, Kachel `screen`) direkt nach dem Schlaf, nur wenn `day.screen` oder `day.apps` da ist. Aus der Schlaf-Karte entfernt (Zeile und „Meistgenutzte Apps“).
+- Kategorien (Variante B, Zeilen mit Balken, aufklappbar zu den Apps): KI · Lernen/Uni · Sozial · Unterhaltung · Mobilität · Werkzeuge · Andere (`BZ_CAT`, Farben `.h-*`). Standardliste `BZ_DEF` (App-Namen und Domains, kleingeschrieben), eigene Zuordnung in `DB.cfg.appcat` hat Vorrang. App antippen → Kategorie-Chips; Wahl gleich Standard löscht den Eintrag. „Andere“ steht immer unten.
+- `hlApps` speichert jetzt bis zu 40 Apps (vorher 15), damit die Kategorien vollständiger sind. Test t22 erweitert.
+
 ## Version 4.23 (29.11.2026)
 - `hlApps` liest das echte iOS-Format „Claude (1h 5min);65,199 Min.“: Dauer in Klammern am Namen und „Min.“ werden entfernt.
 
