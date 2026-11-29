@@ -1,6 +1,6 @@
 'use strict';
 /* Tracker – Stimmung, Schlaf, Kaffee, Sport, Gewohnheiten. Daten nur lokal (localStorage). */
-const VERSION = '4.21';
+const VERSION = '4.22';
 const KEY = 'tracker-v1';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -421,6 +421,17 @@ function scoreBox(d) {
   return `<button class="slscore" data-act="tog" data-k="slsc" aria-expanded="${!!S.open.slsc}"><span class="grow"><b>Schlafscore</b> <span class="mut">${SCORE_N(r.v)}${r.part ? ' · vorläufig' : ''}</span></span>${scoreRing(r.v, 'lg')}${gl(S.open.slsc ? 'up' : 'down')}</button>
     ${S.open.slsc ? `<div class="slparts">${r.P.map(([n, m, v]) => `<div class="kv"><span>${n}</span><span>${v == null ? 'noch zu wenig Daten' : Math.round(v) + ' von ' + m}</span></div>`).join('')}${r.part ? '<small class="mut">Regelmäßigkeit und Körper brauchen mindestens 5 Nächte mit Uhrdaten in den letzten 14 Tagen. Bis dahin wird mit den übrigen Teilen gerechnet.</small>' : ''}</div>` : ''}`;
 }
+function hlApps(txt) {
+  const M = {};
+  String(txt).split(/\r?\n/).forEach(l => { const i = l.lastIndexOf(';'); if (i < 1) return; const n = l.slice(0, i).trim(), m = parseFloat(l.slice(i + 1).trim().replace(',', '.')); if (n && isFinite(m) && m > 0) M[n] = (M[n] || 0) + m; });
+  return Object.entries(M).map(([n, m]) => [n, Math.round(m)]).filter(a => a[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 15);
+}
+function appsBox(D) {
+  const L = D.apps || []; if (!L.length) return '';
+  const top = L.slice(0, 5), mx = top[0][1], fm = m => m < 60 ? m + ' min' : fmtDur(m);
+  return `<button class="morehid bzbtn" data-act="tog" data-k="bzapps" aria-expanded="${!!S.open.bzapps}"><span>Meistgenutzte Apps</span>${gl(S.open.bzapps ? 'up' : 'down')}</button>
+    ${S.open.bzapps ? `<div class="bzl">${top.map(([n, m]) => `<span class="bzn">${esc(n)}</span><span class="bzb"><i style="width:${Math.max(4, m / mx * 100)}%"></i></span><span class="bzm">${fm(m)}</span>`).join('')}</div>` : ''}`;
+}
 /* Leere Felder der letzten 14 Tage aus den Health-Daten füllen. Rückgabe: ob sich etwas geändert hat. */
 function hlFill() {
   const A = hlAll(), from = addDays(todayStr(), -14); let ch = false;
@@ -437,6 +448,8 @@ function hlFill() {
     // 4.21: Bildschirmzeit von gestern (Minuten, „Apps & Websites“) kommt mit dem heutigen Lauf und gehört zum Vortag
     const y = addDays(d, -1), Y = DB.days[y] || {}, fy = Y.hlf || [];
     if (num(x.screen_y) && !fy.includes('bz') && !Y.screen) { const T = day(y, true); T.hlf = [...fy, 'bz']; T.screen = Math.round(num(x.screen_y)); ch = true; }
+    // 4.22: Apps von gestern als Zeilen „Name;Minuten“ → day.apps = [[Name, Minuten], …], absteigend, höchstens 15
+    if (x.apps_y && !(DB.days[y] || {}).hlf?.includes('ba') && !(DB.days[y] || {}).apps) { const L = hlApps(x.apps_y); if (L.length) { const T = day(y, true); T.hlf = [...(T.hlf || []), 'ba']; T.apps = L; ch = true; } }
   });
   return ch;
 }
@@ -731,6 +744,7 @@ function viewHeute() {
     ${slc}
     ${scoreBox(d)}
     ${(!slc && (sl.deep || sl.rem)) || sl.rhr || sl.hrv || D.steps || D.screen ? `<small class="mut hlrow">${[!slc && sl.deep ? 'Tief ' + fmtDur(sl.deep).replace(' h', '') : '', !slc && sl.rem ? 'REM ' + fmtDur(sl.rem).replace(' h', '') : '', sl.rhr ? 'Ruhepuls ' + sl.rhr : '', sl.hrv ? 'HRV ' + sl.hrv + ' ms' : '', D.steps ? D.steps.toLocaleString('de-DE') + ' Schritte' : '', D.screen ? 'Bildschirm ' + fmtDur(D.screen) : ''].filter(Boolean).map(x => x.replace(/ /g, '\u00a0')).join(' · ')}</small>` : ''}
+    ${appsBox(D)}
     ${sl.q || sl.fall || sl.note ? `<small class="mut slsum">${[sl.q ? REST_N[sl.q - 1] : '', sl.fall ? FALL_N[sl.fall] : ''].filter(Boolean).join(' · ')}${sl.note ? `<br>${esc(sl.note)}` : ''}</small>` : ''}
     <button class="more" data-act="moopen"><span>${D.mo ? 'Morgen-Check-in ändern' : 'Morgen-Check-in'}</span>${D.mo ? gl('check') : gl('right')}</button>
 `;
