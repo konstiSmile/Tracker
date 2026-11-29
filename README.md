@@ -238,6 +238,10 @@ Eigenes Zeitrad statt der Browser-Zeitfelder: Stunden 00–23, Minuten in 5-Minu
 ## Version 4.13 (27.11.2026) – Sport als Kacheln
 - Sport-Karte und Check-in Schritt 6: Dreier-Kacheln wie bei den Gewohnheiten (`.hab` in `.hgrid`), Zähler „2ד oben rechts, „Neu“ als Kachel. Namen der Sportarten unverändert (Einträge hängen am Namen).
 
+## Version 4.21 (29.11.2026) – Bildschirmzeit
+- Kurzbefehl „Tracker Health“ schickt zusätzlich `screen_y` = Bildschirmzeit von gestern in Minuten (Aktion „App- & Websiteaktivität abrufen“, Gestern, Gerät iPhone, Typ **Apps & Websites** → Summe von Dauer (Sekunden) ÷ 60, gerundet). Typ „Apps“ lag 56 min unter, „Apps & Websites“ 15 min über der Anzeige in den Einstellungen (Test 28.11.: 5:51 / 7:02 / 6:47 h) – Websites zählen teils doppelt, bewusst in Kauf genommen.
+- Supabase unverändert (`screen_y` landet im heutigen Health-Eintrag). `hlFill` ordnet es dem Vortag zu (`day.screen`, Merker `bz` in `hlf`), Anzeige in der Zeile unter dem Schlaf: „Bildschirm 7:02 h“. Test t22.
+
 ## Version 4.20 (28.11.2026) – Ausgabe in Geld'n Stuff
 - Bauauftrag `docs/geld-eingabe.md`. Dezentes Plus rechts in der Leiste (nur wenn Adresse und Passwort eingetragen sind) öffnet das Blatt „Ausgabe“: Bereich (Essen / Sonstige Ausgabe) → Kategorie (Dreier-Kacheln) → Betrag (Zahlentastatur, Komma), Notiz mit bis zu 5 Vorschlägen, Datum Heute / Gestern / anderes (keine Zukunft) → Speichern. Meldung „✓ 12,50 € · Kategorie gespeichert“ mit Rückgängig (7 s).
 - Symbole: neue Linien-Glyphen `g_*` in `icons.js`, je Kategorie in farbigem Kreis (`.gci.h-o/y/g/p/v/r/n`). Unbekannte Kategorie → Punkt.

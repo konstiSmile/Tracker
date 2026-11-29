@@ -1,6 +1,6 @@
 'use strict';
 /* Tracker – Stimmung, Schlaf, Kaffee, Sport, Gewohnheiten. Daten nur lokal (localStorage). */
-const VERSION = '4.20';
+const VERSION = '4.21';
 const KEY = 'tracker-v1';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -434,6 +434,9 @@ function hlFill() {
     if (num(x.rhr) && !f.includes('r') && !(D.sleep || {}).rhr) { add('r'); sec(d, 'sleep').rhr = Math.round(num(x.rhr)); }
     if (num(x.hrv) && !f.includes('v') && !(D.sleep || {}).hrv) { add('v'); sec(d, 'sleep').hrv = Math.round(num(x.hrv)); }
     if (num(x.steps) && !f.includes('st') && !D.steps) { const T = add('st'); T.steps = Math.round(num(x.steps)); }
+    // 4.21: Bildschirmzeit von gestern (Minuten, „Apps & Websites“) kommt mit dem heutigen Lauf und gehört zum Vortag
+    const y = addDays(d, -1), Y = DB.days[y] || {}, fy = Y.hlf || [];
+    if (num(x.screen_y) && !fy.includes('bz') && !Y.screen) { const T = day(y, true); T.hlf = [...fy, 'bz']; T.screen = Math.round(num(x.screen_y)); ch = true; }
   });
   return ch;
 }
@@ -727,7 +730,7 @@ function viewHeute() {
     <div class="grow sldur"><small>${sl.score ? 'Uhr-Score ' + sl.score : sl.src === 'uhr' ? 'von der Uhr' : ''}</small><div class="big">${fmtDur(dur)}</div></div></div>
     ${slc}
     ${scoreBox(d)}
-    ${(!slc && (sl.deep || sl.rem)) || sl.rhr || sl.hrv || D.steps ? `<small class="mut hlrow">${[!slc && sl.deep ? 'Tief ' + fmtDur(sl.deep).replace(' h', '') : '', !slc && sl.rem ? 'REM ' + fmtDur(sl.rem).replace(' h', '') : '', sl.rhr ? 'Ruhepuls ' + sl.rhr : '', sl.hrv ? 'HRV ' + sl.hrv + ' ms' : '', D.steps ? D.steps.toLocaleString('de-DE') + ' Schritte' : ''].filter(Boolean).map(x => x.replace(/ /g, '\u00a0')).join(' · ')}</small>` : ''}
+    ${(!slc && (sl.deep || sl.rem)) || sl.rhr || sl.hrv || D.steps || D.screen ? `<small class="mut hlrow">${[!slc && sl.deep ? 'Tief ' + fmtDur(sl.deep).replace(' h', '') : '', !slc && sl.rem ? 'REM ' + fmtDur(sl.rem).replace(' h', '') : '', sl.rhr ? 'Ruhepuls ' + sl.rhr : '', sl.hrv ? 'HRV ' + sl.hrv + ' ms' : '', D.steps ? D.steps.toLocaleString('de-DE') + ' Schritte' : '', D.screen ? 'Bildschirm ' + fmtDur(D.screen) : ''].filter(Boolean).map(x => x.replace(/ /g, '\u00a0')).join(' · ')}</small>` : ''}
     ${sl.q || sl.fall || sl.note ? `<small class="mut slsum">${[sl.q ? REST_N[sl.q - 1] : '', sl.fall ? FALL_N[sl.fall] : ''].filter(Boolean).join(' · ')}${sl.note ? `<br>${esc(sl.note)}` : ''}</small>` : ''}
     <button class="more" data-act="moopen"><span>${D.mo ? 'Morgen-Check-in ändern' : 'Morgen-Check-in'}</span>${D.mo ? gl('check') : gl('right')}</button>
 `;
@@ -988,7 +991,7 @@ function viewSettings() {
   ${sbSection()}
   ${geSection()}
   ${sbSt() ? `<details class="sub" data-k="s-Apple Health"><summary>Apple Health</summary>
-    <small class="mut">Kurzbefehl „${HL_SC}“: Schlaf, Ruhepuls, HRV, Schritte. Füllt nur leere Felder.</small>
+    <small class="mut">Kurzbefehl „${HL_SC}“: Schlaf, Ruhepuls, HRV, Schritte, Bildschirmzeit. Füllt nur leere Felder.</small>
     <div class="kv"><span>Letzte Daten</span><span>${(() => { const k = Object.keys(hlAll()).sort(); return k.length ? parse(k[k.length - 1]).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' }) : 'noch keine'; })()}</span></div>
     <button class="btn" data-act="hlrun">Kurzbefehl jetzt ausführen</button></details>${puSection()}` : ''}
   </details>
