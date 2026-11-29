@@ -238,9 +238,6 @@ Eigenes Zeitrad statt der Browser-Zeitfelder: Stunden 00–23, Minuten in 5-Minu
 ## Version 4.13 (27.11.2026) – Sport als Kacheln
 - Sport-Karte und Check-in Schritt 6: Dreier-Kacheln wie bei den Gewohnheiten (`.hab` in `.hgrid`), Zähler „2ד oben rechts, „Neu“ als Kachel. Namen der Sportarten unverändert (Einträge hängen am Namen).
 
-## Version 4.25 (29.11.2026)
-- Bildschirm-Karte erscheint auch auf „Heute“: Solange der Tag noch keine Werte hat, zeigt sie die von gestern (Hinweis „gestern“). Test t22.
-
 ## Version 4.24 (29.11.2026) – Bildschirmzeit als eigene Karte
 - Neue Karte „Bildschirm“ (Bereich `a-screen`, Schiefer → Violett, Kachel `screen`) direkt nach dem Schlaf, nur wenn `day.screen` oder `day.apps` da ist. Aus der Schlaf-Karte entfernt (Zeile und „Meistgenutzte Apps“).
 - Kategorien (Variante B, Zeilen mit Balken, aufklappbar zu den Apps): KI · Lernen/Uni · Sozial · Unterhaltung · Mobilität · Werkzeuge · Andere (`BZ_CAT`, Farben `.h-*`). Standardliste `BZ_DEF` (App-Namen und Domains, kleingeschrieben), eigene Zuordnung in `DB.cfg.appcat` hat Vorrang. App antippen → Kategorie-Chips; Wahl gleich Standard löscht den Eintrag. „Andere“ steht immer unten.
