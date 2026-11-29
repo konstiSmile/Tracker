@@ -1,6 +1,6 @@
 'use strict';
 /* Tracker – Stimmung, Schlaf, Kaffee, Sport, Gewohnheiten. Daten nur lokal (localStorage). */
-const VERSION = '4.24';
+const VERSION = '4.25';
 const KEY = 'tracker-v1';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -450,10 +450,10 @@ function bzGroups(D) {
   const G = {}; (D.apps || []).forEach(([n, m]) => { const c = bzCat(n); (G[c] || (G[c] = { m: 0, L: [] })).m += m; G[c].L.push([n, m]); });
   return BZ_CAT.filter(([c]) => G[c]).map(([c, l, h]) => ({ c, l, h, m: G[c].m, L: G[c].L })).sort((a, b) => (a.c === 'and') - (b.c === 'and') || b.m - a.m);
 }
-function screenBox(D) {
+function screenBox(D, gest) {
   const G = bzGroups(D), mx = Math.max(1, ...G.map(g => g.m)), tot = D.screen || G.reduce((a, g) => a + g.m, 0);
   const pick = n => S.bzpick === n ? `<div class="bzpick">${BZ_CAT.map(([c, l, h]) => `<button class="chip ${bzCat(n) === c ? 'on' : ''}" data-act="bzset" data-n="${esc(n)}" data-c="${c}"><i class="bzd ${h}"></i>${l}</button>`).join('')}</div>` : '';
-  return `<div class="bztot"><span class="big">${fmtDur(tot)}</span><small class="mut">${D.screen ? 'Apps und Websites' : 'Summe der Apps'}</small></div>
+  return `<div class="bztot"><span class="big">${fmtDur(tot)}</span><small class="mut">${gest ? 'gestern · ' : ''}${D.screen ? 'Apps und Websites' : 'Summe der Apps'}</small></div>
     ${G.length ? `<div class="bzcats">${G.map(g => { const o = !!S.open['bz_' + g.c]; return `<button class="bzrow" data-act="tog" data-k="bz_${g.c}" aria-expanded="${o}"><i class="bzd ${g.h}"></i><span class="bzc"><span>${g.l}</span><span class="bzb ${g.h}"><i style="width:${Math.max(3, g.m / mx * 100)}%"></i></span></span><span class="bzm">${bzFm(g.m)}</span>${gl(o ? 'up' : 'down')}</button>
       ${o ? `<div class="bzapps">${g.L.map(([n, m]) => `<button class="bzapp" data-act="bzpick" data-n="${esc(n)}"><span class="bzn">${esc(n)}</span><span class="bzm">${bzFm(m)}</span></button>${pick(n)}`).join('')}${g.c === 'and' ? '<small class="mut">App antippen, um sie einer Kategorie zuzuordnen.</small>' : ''}</div>` : ''}`; }).join('')}</div>` : ''}`;
 }
@@ -797,13 +797,14 @@ function viewHeute() {
     ${S.open.hauto ? `<div class="hgrid two">${AUTO_H.map(a => autoHab(a, d)).join('')}</div>` : ''}
     ${hintLP('Lange drücken: bearbeiten, verstecken, löschen')}
 `;
-  P.screen = D.screen || (D.apps || []).length ? screenBox(D) : '';
+  const hasBz = x => !!(x && (x.screen || (x.apps || []).length)), bzG = !hasBz(D) && isToday && hasBz(DB.days[addDays(d, -1)]), BZ = bzG ? DB.days[addDays(d, -1)] : D;   // 4.25: heute noch keine Werte → gestern zeigen
+  P.screen = hasBz(BZ) ? screenBox(BZ, bzG) : '';
   const M = {
     mood: ['Stimmung', '', mlog.length ? (mlog.length > 1 ? 'Ø ' : '') + f1(m.v) + ' · ' + MOOD_N[Math.round(m.v) - 1] : 'offen'],
     sleep: ['Schlaf', `Nacht auf ${isToday ? 'heute' : 'diesen Tag'}`, dur != null ? fmtDur(dur) + (sleepScore(d) ? ' ' + scoreRing(sleepScore(d).v) : sl.q ? ' · ' + REST_N[sl.q - 1] : '') : 'offen'],
     coffee: ['Koffein', `${mg} / ${lim} mg`, `${mg} / ${lim} mg`],
     sport: ['Sport', sp.length ? sp.length + '×' : '', sp.length ? sp.length + '×' : 'offen'],
-    screen: ['Bildschirm', '', D.screen || (D.apps || []).length ? fmtDur(D.screen || (D.apps || []).reduce((a, x) => a + x[1], 0)) : ''],
+    screen: ['Bildschirm', bzG ? 'gestern' : '', hasBz(BZ) ? fmtDur(BZ.screen || (BZ.apps || []).reduce((a, x) => a + x[1], 0)) + (bzG ? ' · gestern' : '') : ''],
     habit: ['Gewohnheiten', posVis.length ? `${posDone} von ${posVis.length}` : '', posVis.length ? `${posDone} von ${posVis.length}` : '']
   };
   if (S.slf[d] == null) S.slf[d] = !!(sl.bed && sl.wake && sl.q);   // Schlaf klappt zu, wenn er beim Öffnen schon vollständig ist
