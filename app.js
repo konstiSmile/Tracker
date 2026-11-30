@@ -1,6 +1,6 @@
 'use strict';
 /* Tracker – Stimmung, Schlaf, Kaffee, Sport, Gewohnheiten. Daten nur lokal (localStorage). */
-const VERSION = '4.27';
+const VERSION = '4.28';
 const KEY = 'tracker-v1';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -446,9 +446,10 @@ function bzCat(n) {
   if (/\./.test(d)) { const hit = Object.keys(BZ_DEF).find(x => x.includes('.') && (d === x || d.endsWith('.' + x))); if (hit) return BZ_DEF[hit]; }
   return 'and';
 }
+const BZ_SKIP = ['web'];   // 4.28: Sammelposten der Web-Apps – die Seiten darin stehen einzeln in der Liste, sonst doppelt
 const bzFm = m => m < 60 ? m + ' min' : fmtDur(m);
 function bzGroups(D) {
-  const G = {}; (D.apps || []).forEach(([n, m]) => { const c = bzCat(n); (G[c] || (G[c] = { m: 0, L: [] })).m += m; G[c].L.push([n, m]); });
+  const G = {}; (D.apps || []).filter(([n]) => !BZ_SKIP.includes(String(n).toLowerCase().trim())).forEach(([n, m]) => { const c = bzCat(n); (G[c] || (G[c] = { m: 0, L: [] })).m += m; G[c].L.push([n, m]); });
   return BZ_CAT.filter(([c]) => G[c]).map(([c, l, h]) => ({ c, l, h, m: G[c].m, L: G[c].L })).sort((a, b) => (a.c === 'and') - (b.c === 'and') || b.m - a.m);
 }
 function screenBox(D) {
