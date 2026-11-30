@@ -20,7 +20,7 @@ with sync_playwright() as p:
     t = pg.inner_text('.bzcats')
     res.append(('Kategorien', all(x in t for x in ['KI', 'Unterhaltung', 'Mobilität', 'Werkzeuge', 'Lernen/Uni']), t))
     t = pg.inner_text('.bzcats')
-    res.append(('Zuordnung 4.27', pg.evaluate("[bzCat('claude.ai'), bzCat('konstismile.github.io'), bzCat('Web'), bzCat('Chrome'), bzCat('Colonist'), bzCat('Signal'), bzCat('WhatsApp'), bzCat('Claude')].join()") == 'uni,uni,wz,wz,unt,kom,kom,ki'))
+    res.append(('Zuordnung 4.27', pg.evaluate("[bzCat('claude.ai'), bzCat('konstismile.github.io'), bzCat('Web'), bzCat('Chrome'), bzCat('Colonist'), bzCat('Signal'), bzCat('WhatsApp'), bzCat('Claude'), bzCat('script.google.com')].join()") == 'uni,uni,wz,wz,unt,kom,kom,ki,wz'))
     res.append(('Andere', 'Karten' not in t and 'Web' not in t, t))
     pg.click('[data-k=bz_wz]'); res.append(('Web ausgeblendet', 'Chrome' in pg.inner_text('.bzapps') and 'Web' not in pg.inner_text('.bzapps') and '21 min' in pg.inner_text('.bzcats'))); pg.click('[data-k=bz_wz]')
     pg.click('[data-k=bz_unt]'); pg.click('.bzapp[data-n="Clash Royale"]'); pg.click('.bzpick [data-c=and]')

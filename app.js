@@ -1,6 +1,6 @@
 'use strict';
 /* Tracker – Stimmung, Schlaf, Kaffee, Sport, Gewohnheiten. Daten nur lokal (localStorage). */
-const VERSION = '4.28';
+const VERSION = '4.29';
 const KEY = 'tracker-v1';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -436,7 +436,7 @@ const BZ_DEF = (() => { const M = {}, L = {
   soz: 'instagram,snapchat,bereal,reddit,x,twitter,threads,facebook,discord,linkedin,tiktok,jodel,pinterest,instagram.com,reddit.com,x.com,facebook.com,tiktok.com',
   unt: 'youtube,netflix,disney+,prime video,amazon prime video,joyn,ard mediathek,zdfmediathek,zdf,arte,rtl+,wow,apple tv,tv,spotify,musik,music,podcasts,twitch,crunchyroll,colonist,colonist.io,clash royale,clash of clans,brawl stars,candy crush saga,subway surfers,pokémon go,chess,schach,8 ball pool,youtube.com,netflix.com,twitch.tv,disneyplus.com',
   mob: 'google maps,karten,maps,db navigator,mvgo,mvg fahrinfo,mvg,flixbus,uber,bolt,freenow,free now,tier,lime,voi,share now,miles,nextbike,mvg rad,trainline,omio,citymapper,öffi,google.com/maps,maps.google.com',
-  wz: 'web,chrome,safari,mail,gmail,outlook,kalender,calendar,google calendar,notizen,notes,erinnerungen,reminders,kamera,camera,fotos,photos,einstellungen,settings,rechner,calculator,wetter,weather,uhr,clock,dateien,files,google drive,drive,notion,google docs,docs,word,excel,kurzbefehle,shortcuts,scriptable,wallet,app store,health,fitness,authenticator,google authenticator,paypal,sparkasse,n26,trade republic,dkb,ing,comdirect,revolut,tracker,geld\'n stuff,scanner pro,übersetzen,translate,taschenlampe,find my,wo ist?,amazon,kleinanzeigen'
+  wz: 'script.google.com,web,chrome,safari,mail,gmail,outlook,kalender,calendar,google calendar,notizen,notes,erinnerungen,reminders,kamera,camera,fotos,photos,einstellungen,settings,rechner,calculator,wetter,weather,uhr,clock,dateien,files,google drive,drive,notion,google docs,docs,word,excel,kurzbefehle,shortcuts,scriptable,wallet,app store,health,fitness,authenticator,google authenticator,paypal,sparkasse,n26,trade republic,dkb,ing,comdirect,revolut,tracker,geld\'n stuff,scanner pro,übersetzen,translate,taschenlampe,find my,wo ist?,amazon,kleinanzeigen'
 }; Object.entries(L).forEach(([c, t]) => t.split(',').forEach(n => { M[n.trim()] = c; })); return M; })();
 function bzCat(n) {
   const own = (DB.cfg.appcat || {})[n]; if (own) return own;
