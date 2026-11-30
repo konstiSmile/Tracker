@@ -1,6 +1,6 @@
 'use strict';
 /* Tracker – Stimmung, Schlaf, Kaffee, Sport, Gewohnheiten. Daten nur lokal (localStorage). */
-const VERSION = '4.29';
+const VERSION = '4.30';
 const KEY = 'tracker-v1';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -452,6 +452,7 @@ function bzGroups(D) {
   const G = {}; (D.apps || []).filter(([n]) => !BZ_SKIP.includes(String(n).toLowerCase().trim())).forEach(([n, m]) => { const c = bzCat(n); (G[c] || (G[c] = { m: 0, L: [] })).m += m; G[c].L.push([n, m]); });
   return BZ_CAT.filter(([c]) => G[c]).map(([c, l, h]) => ({ c, l, h, m: G[c].m, L: G[c].L })).sort((a, b) => (a.c === 'and') - (b.c === 'and') || b.m - a.m);
 }
+function bzMin(D, c) { const g = bzGroups(D).find(x => x.c === c); return g ? g.m : 0; }
 function screenBox(D) {
   const G = bzGroups(D), mx = Math.max(1, ...G.map(g => g.m)), tot = D.screen || G.reduce((a, g) => a + g.m, 0);
   const pick = n => S.bzpick === n ? `<div class="bzpick">${BZ_CAT.map(([c, l, h]) => `<button class="chip ${bzCat(n) === c ? 'on' : ''}" data-act="bzset" data-n="${esc(n)}" data-c="${c}"><i class="bzd ${h}"></i>${l}</button>`).join('')}</div>` : '';
@@ -828,13 +829,21 @@ const AUTO_H = [
     if ((D.coffee || []).some(x => x.t && x.t >= '14:00')) return false;
     return d === todayStr() && new Date().getHours() < 14 ? null : true; } },
   ...[['a_22', '22:00', 'Schlaf vor 22\u00a0Uhr'], ['a_23', '23:00', 'Schlaf vor 23\u00a0Uhr'], ['a_mn', '24:00', 'Schlaf vor 0\u00a0Uhr']].map(([id, lim, name]) => ({ id, name, i: 'spaet', open: 'offen',
-    f: d => { const b = (day(d).sleep || {}).bed; return b ? b >= '18:00' && b <= lim : null; } }))   // Einschlafzeit bis einschließlich Grenze; früher = alle Stufen
+    f: d => { const b = (day(d).sleep || {}).bed; return b ? b >= '18:00' && b <= lim : null; } })),   // Einschlafzeit bis einschließlich Grenze; früher = alle Stufen
+  /* 4.30: Bildschirmzeit nach Kategorie, eine Kachel je Kategorie mit Stufen. Daten kommen erst am Folgetag (Vortag des Health-Laufs). */
+  ...[['a_soz', 'soz', 'Wenig Sozial', 'menschen', 'lt', [[30, 'unter 30 min'], [60, 'unter 1 h']], 'über 1 h'],
+      ['a_unt', 'unt', 'Wenig Unterhaltung', 'handy', 'lt', [[60, 'unter 1 h'], [120, 'unter 2 h'], [180, 'unter 3 h']], 'über 3 h'],
+      ['a_uni', 'uni', 'Gelernt am Handy', 'heft', 'ge', [[120, 'ab 2 h'], [60, 'ab 1 h'], [30, 'ab 30 min']], 'unter 30 min']].map(([id, c, name, i, op, T, none]) => {
+    const tier = d => { const D = DB.days[d]; if (!D || !(D.apps || []).length) return null; const m = bzMin(D, c); const k = T.findIndex(([g]) => op === 'lt' ? m < g : m >= g); return k < 0 ? { k: -1, t: none } : { k, t: T[k][1], top: k === 0 }; };
+    return { id, name, i, open: d => d >= todayStr() ? 'kommt morgen' : 'keine Daten', f: d => { const r = tier(d); return r ? r.k >= 0 : null; }, sub: d => { const r = tier(d); return r ? r.t : ''; }, mid: d => { const r = tier(d); return !!(r && r.k > 0); } };
+  })
 ];
 function autoStreak(a, d) { let x = d, n = 0; if (a.f(x) === null) x = addDays(x, -1); while (a.f(x) === true) { n++; x = addDays(x, -1); } return n; }
 function autoHab(a, d) {
   const v = a.f(d), n = autoStreak(a, d);
-  const sub = v === null ? a.open + (n ? ` · ${n} ${n === 1 ? 'Tag' : 'Tage'} in Folge` : '') : v ? (n ? `${n} ${n === 1 ? 'Tag' : 'Tage'} in Folge` : '') : 'diesmal nicht';
-  return `<div class="hab pos auto ${v ? 'on on-g' : v === null ? 'open' : ''}">${ic(a.i)}<span>${esc(a.name)}<small>${sub}</small></span>${v ? gl('check', 'chk') : ''}</div>`;
+  const op = typeof a.open === 'function' ? a.open(d) : a.open, st = n ? `${n} ${n === 1 ? 'Tag' : 'Tage'} in Folge` : '';
+  const sub = v === null ? op + (n ? ' · ' + st : '') : a.sub ? [a.sub(d), v ? st : ''].filter(Boolean).join(' · ') : v ? st : 'diesmal nicht';
+  return `<div class="hab pos auto ${v ? 'on on-g' : v === null ? 'open' : ''} ${v && a.mid && a.mid(d) ? 'mid' : ''}">${ic(a.i)}<span>${esc(a.name)}<small>${sub}</small></span>${v ? gl('check', 'chk') : ''}</div>`;
 }
 /* Supplemente als zugeklappter Bereich bei den Gewohnheiten (4.15) – gleiche Daten wie im Abend-Check-in (D.sup). */
 const SUP_IC = { kr: 'kraft' };

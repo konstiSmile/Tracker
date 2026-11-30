@@ -32,6 +32,12 @@ with sync_playwright() as p:
     res.append(('zurück auf Standard', not ('Clash Royale' in (pg.evaluate("DB.cfg.appcat") or {}))))
     pg.evaluate("delete day('2026-11-28').screen; hlFill(); render()")
     res.append(('nach Löschen nicht wieder', not pg.evaluate("day('2026-11-28').screen")))
+    A = pg.evaluate("""(() => { const r = []; const set = L => { DB.days['2026-11-20'] = {apps: L}; return ['a_soz','a_unt','a_uni'].map(id => { const a = AUTO_H.find(x => x.id === id); return [a.f('2026-11-20'), a.sub('2026-11-20'), a.mid('2026-11-20')]; }); };
+      r.push(set([['Instagram', 20], ['YouTube', 50], ['Moodle', 130]]));
+      r.push(set([['Instagram', 45], ['YouTube', 150], ['claude.ai', 40]]));
+      r.push(set([['Instagram', 70], ['YouTube', 200], ['Moodle', 10]]));
+      r.push(AUTO_H.find(x => x.id === 'a_soz').f('2026-11-30')); delete DB.days['2026-11-20']; return r; })()""")
+    res.append(('Kategorie-Stufen', A == [[[True, 'unter 30 min', False], [True, 'unter 1 h', False], [True, 'ab 2 h', False]], [[True, 'unter 1 h', True], [True, 'unter 3 h', True], [True, 'ab 30 min', True]], [[False, 'über 1 h', False], [False, 'über 3 h', False], [False, 'unter 30 min', False]], None], A))
     res.append(('fehler', not errs, errs))
     b.close()
 srv.kill()

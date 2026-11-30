@@ -238,6 +238,9 @@ Eigenes Zeitrad statt der Browser-Zeitfelder: Stunden 00–23, Minuten in 5-Minu
 ## Version 4.13 (27.11.2026) – Sport als Kacheln
 - Sport-Karte und Check-in Schritt 6: Dreier-Kacheln wie bei den Gewohnheiten (`.hab` in `.hgrid`), Zähler „2ד oben rechts, „Neu“ als Kachel. Namen der Sportarten unverändert (Einträge hängen am Namen).
 
+## Version 4.30 (30.11.2026) – Bildschirmzeit bewerten
+- Drei neue automatische Gewohnheiten (eine Kachel je Kategorie, Stufe im Untertitel, untere Stufen blasser `.mid`): Wenig Sozial (unter 30 min / unter 1 h) · Wenig Unterhaltung (unter 1 / 2 / 3 h) · Gelernt am Handy (ab 30 min / 1 h / 2 h). Zählt als erfüllt ab der niedrigsten Stufe (Serie). Ohne App-Daten offen („kommt morgen“ bzw. „keine Daten“). Kategorie-Minuten wie in der Karte (`bzMin`, ohne „Web“). Tests t17, t22.
+
 ## Version 4.29 (30.11.2026)
 - script.google.com (Geld'n-Stuff-App) → Werkzeuge.
 
