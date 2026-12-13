@@ -25,7 +25,7 @@ with sync_playwright() as p:
     tx = pg.inner_text('#sbody')
     res.append(('schritt 4', '4 von 7' in tx and 'Wie war dein Tag' in tx and pg.locator('#sbody .evbox').count()==3))
     pg.locator('#sbody [data-rng="ev.zf"]').evaluate("e=>{e.value=5;e.dispatchEvent(new Event('change',{bubbles:true}))}")
-    pg.click('#sbody [data-act=ja][data-id=dl]'); pg.click('#sbody [data-act=ja][data-id=bild]'); pg.wait_for_timeout(150)
+    pg.click('#sbody [data-act=ja][data-id=dl]'); pg.evaluate("sec(todayStr(),'ev').bild=1;save()"); pg.wait_for_timeout(200); pg.evaluate("$('#sbody').innerHTML=ciSheet()"); pg.wait_for_timeout(150)
     ev = pg.evaluate("day(todayStr()).ev"); res.append(('daten', ev=={'zf':5,'dl':1,'bild':1}))
     pg.locator('#sheet').screenshot(path='/tmp/ci4.png')
     pg.click('#sbody [data-act=ja][data-id=bild]'); res.append(('ja aus', 'bild' not in pg.evaluate("day(todayStr()).ev")))

@@ -238,6 +238,15 @@ Eigenes Zeitrad statt der Browser-Zeitfelder: Stunden 00–23, Minuten in 5-Minu
 ## Version 4.13 (27.11.2026) – Sport als Kacheln
 - Sport-Karte und Check-in Schritt 6: Dreier-Kacheln wie bei den Gewohnheiten (`.hab` in `.hgrid`), Zähler „2ד oben rechts, „Neu“ als Kachel. Namen der Sportarten unverändert (Einträge hängen am Namen).
 
+## Version 4.31 (13.12.2026) – Schlaf-Experiment, Stimmungs-Erinnerungen
+- **Morgen-Check-in** neu: „Schlafschiene getragen?“ (`sleep.spl` ja/nein), „Nach dem Wecker aufgestanden?“ (`sleep.up`: sofort · 15 · spaet · ohne), „Warum wurde es spät?“ (`sleep.why` Mehrfachauswahl aus `WHY`, bei Sonstiges `sleep.whyNote`, danach „Hat sich gelohnt?“ `sleep.worth`). Die Warum-Frage erscheint nur, wenn die Einschlafzeit nach „Spät ist es ab“ liegt (`isLate`, ohne Uhrdaten immer mit Hinweis). Schlaf-Karte zeigt die Antworten in der Zusammenfassung.
+- **Schlafziele** (Einstellungen → Erfassen, `DB.cfg.sl` = `{wd, we, tol, late}`, Standard 7:00 / 8:00 / 30 min / 23:30).
+- **Automatisch** neu: „Aufstehzeit eingehalten“ (`sleep.wake` ≤ Ziel + Toleranz, über dem Ziel blasser) und „Direkt aufgestanden“ (sofort = erfüllt, bis 15 min = blasser, später = nein, ohne Wecker = offen und unterbricht keine Serie, `skip`). Rückwirkend berechnet.
+- **Rhythmus** (`rhythmWeek`) im Wochenrückblick (Schritt 1) und in Verlauf → Woche: eingehaltene Ziele, Schlafschiene, Ø und Schwankung Aufwachen/Einschlafen mit Vorwoche, Spanne, Schlafmitte Wochenende, späte Nächte, Gründe mit Anzahl, Ø Einschlafzeit und „gelohnt“.
+- **Stimmungs-Erinnerungen:** Einstellungen → Mitteilungen → „Stimmung abfragen“. Zwei Zufallszeiten pro Tag (11–13, 16–18 Uhr), nur ohne Stimmungseintrag in den 150 Minuten davor, wechselnde Texte. Tippen öffnet ein kurzes Stimmungs-Blatt (`S.mo = 2`, `mqSheet`, `goTo('mood')` über Hash `#stimmung` oder Nachricht vom Service Worker). Teile: SQL `supabase/tracker_push_mood.sql` (Tabelle `tracker_push_mood`, `tr_push_mood` für die App, `tr_push_mood_due` für die Edge Function), Edge Function ergänzt (Fehler dort stoppen die Morgen-Mitteilungen nicht).
+- Abend-Check-in: „Spät noch am Bildschirm“ ausgeblendet (doppelt zur Warum-Frage), alte Werte bleiben sichtbar.
+- Tests t23 (neu), t9, t16, t17 angepasst.
+
 ## Version 4.30 (30.11.2026) – Bildschirmzeit bewerten
 - Drei neue automatische Gewohnheiten (eine Kachel je Kategorie, Stufe im Untertitel, untere Stufen blasser `.mid`): Wenig Sozial (unter 30 min / unter 1 h) · Wenig Unterhaltung (unter 1 / 2 / 3 h) · Gelernt am Handy (ab 30 min / 1 h / 2 h). Zählt als erfüllt ab der niedrigsten Stufe (Serie). Ohne App-Daten offen („kommt morgen“ bzw. „keine Daten“). Kategorie-Minuten wie in der Karte (`bzMin`, ohne „Web“). Tests t17, t22.
 

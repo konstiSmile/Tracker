@@ -1,6 +1,6 @@
 'use strict';
 /* Tracker – Stimmung, Schlaf, Kaffee, Sport, Gewohnheiten. Daten nur lokal (localStorage). */
-const VERSION = '4.30';
+const VERSION = '4.31';
 const KEY = 'tracker-v1';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -29,6 +29,13 @@ const EN_N = ['erschöpft', 'müde', 'mittel', 'wach', 'voller Energie'];
 const QS = ['Was hat dir heute gutgetan?', 'Was hat dich heute belastet?', 'Wofür bist du heute dankbar?', 'Was hat dich heute überrascht?', 'Was war der beste Moment des Tages?', 'Was würdest du morgen gern anders machen?', 'Wie viel Energie hattest du, und woran lag es?', 'Mit wem hast du heute gesprochen, und wie war es?', 'Was beschäftigt dich gerade am meisten?', 'Worauf freust du dich?'];
 const MCOL = i => `var(--m${i})`;
 const REST_N = ['gar nicht erholt', 'wenig erholt', 'mittel erholt', 'gut erholt', 'sehr gut erholt'];
+/* 4.31: Schlaf-Experiment. Morgen-Check-in fragt „Warum spät?“ (sleep.why, sleep.worth, sleep.whyNote) und „Nach dem Wecker aufgestanden?“ (sleep.up).
+   Ziele in DB.cfg.sl = {wd, we, tol, late}: Aufstehen werktags/Wochenende, Toleranz in Minuten, „spät“ ab (Einschlafzeit). */
+const WHY = [['sm', 'Social Media'], ['vid', 'Serien / Videos'], ['spiel', 'Spiele'], ['chat', 'Chats'], ['fr', 'Freunde / Partnerin'], ['sport', 'Sport / draußen'], ['weg', 'Unterwegs / Heimweg'], ['uni', 'Lernen / Uni'], ['arb', 'Arbeit'], ['kopf', 'Grübeln / nicht müde'], ['sonst', 'Sonstiges']];
+const WHY_N = Object.fromEntries(WHY);
+const UP = [['sofort', 'sofort (bis 5 min)'], ['15', 'bis 15 min'], ['spaet', 'später'], ['ohne', 'ohne Wecker']];
+const UP_N = { sofort: 'sofort', 15: 'bis 15 min', spaet: 'später', ohne: 'ohne Wecker' };
+const SL_DEF = { wd: '07:00', we: '08:00', tol: 30, late: '23:30' };
 
 const DEF_CFG = {
   theme: 'light', limit: 400, halfLife: 6, v: 10, seen: {}, fold: {}, wxLoc: 'gps',
@@ -526,6 +533,17 @@ async function puOff(quiet) {
   puSave(null); if (!quiet) S.puMsg = 'Ausgeschaltet.';
 }
 /* Beim Start: Abo noch da? Hat sich die Adresse geändert, neu melden. */
+/* 4.31: Stimmungs-Erinnerungen an/aus (Tabelle tracker_push_mood, SQL supabase/tracker_push_mood.sql). */
+async function puMood() {
+  const st = sbSt(), p = puSt(); if (!st || !p.on || !p.ep) return;
+  try { await sbRpc('tr_push_mood', { p_code: st.code, p_endpoint: p.ep, p_on: !p.mood }); puSave(Object.assign(p, { mood: p.mood ? 0 : 1 })); S.puMsg = p.mood ? 'Stimmungs-Erinnerungen an.' : 'Stimmungs-Erinnerungen aus.'; }
+  catch (e) { S.puMsg = 'Ging nicht: ' + (e.message || e) + '. Ist das SQL „tracker_push_mood“ in Supabase ausgeführt?'; }
+}
+/* 4.31: Ziel aus einer Mitteilung (Hash beim Start oder Nachricht vom Service Worker). */
+function goTo(go) {
+  if (go !== 'mood' && go !== 'stimmung') return;
+  closeSheet(); S.tab = 'heute'; S.date = todayStr(); render(); S.mo = 2; openSheet(moSheet());
+}
 async function puCheck() {
   const p = puSt(), st = sbSt(); if (!p.on || !st || !puOk()) return;
   try {
@@ -538,8 +556,9 @@ async function puCheck() {
 function puSection() {
   const on = puSt().on;
   return `<details class="sub" data-k="s-Mitteilungen" ${S.puOpen ? 'open' : ''}><summary>Mitteilungen</summary>
-    <small class="mut">Um 6:30 Uhr und 9:00 Uhr, nur wenn Uhrdaten fehlen.</small>
+    <small class="mut">Um 6:30 Uhr und 9:00 Uhr, nur wenn Uhrdaten fehlen. Tippen auf die Stimmungs-Erinnerung öffnet direkt die Eingabe.</small>
     ${on ? `<div class="kv"><span>Status</span><span>Eingeschaltet</span></div>
+      <div class="kv"><span>Stimmung abfragen<small class="mut" style="display:block">2× am Tag, zufällig 11–13 und 16–18 Uhr, nur wenn du gerade nichts eingetragen hast</small></span><button class="btn" data-act="pumood">${puSt().mood ? 'An' : 'Aus'}</button></div>
       <div class="row"><button class="btn grow" data-act="putest">Test senden</button><button class="btn grow" data-act="puoff">Ausschalten</button></div>`
     : `<button class="btn pri" data-act="puon">Mitteilungen einschalten</button>`}
     ${S.puMsg ? `<small class="hint">${esc(S.puMsg)}</small>` : ''}</details>`;
@@ -609,6 +628,11 @@ const dn = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y,
 const clockM = m => { m = Math.round(((m % 1440) + 1440) % 1440); return pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
 const bedU = m => (m - 1080 + 1440) % 1440;                 // Minuten nach 18:00
 const clockFromU = u => clockM(u + 1080);
+const slCfg = () => Object.assign({}, SL_DEF, DB.cfg.sl || {});
+const isWE = d => [0, 6].includes(parse(d).getDay());
+const wakeGoal = d => slCfg()[isWE(d) ? 'we' : 'wd'];
+/* Spät eingeschlafen? true/false, null ohne Uhrdaten. Vergleich ab 18 Uhr (00:40 ist später als 23:30). */
+const isLate = d => { const b = (day(d).sleep || {}).bed; return b ? bedU(tmin(b)) > bedU(tmin(slCfg().late)) : null; };
 const sdev = a => { if (a.length < 2) return null; const m = avg(a); return Math.sqrt(avg(a.map(x => (x - m) ** 2))); };
 function weekStart(d) { return addDays(d, -((parse(d).getDay() + 6) % 7)); }
 function isoWeek(s) { const d = parse(s); d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7)); const w1 = new Date(d.getFullYear(), 0, 4); return 1 + Math.round(((d - w1) / 864e5 - 3 + ((w1.getDay() + 6) % 7)) / 7); }
@@ -772,7 +796,7 @@ function viewHeute() {
     ${slc}
     ${scoreBox(d)}
     ${(!slc && (sl.deep || sl.rem)) || sl.rhr || sl.hrv || D.steps ? `<small class="mut hlrow">${[!slc && sl.deep ? 'Tief ' + fmtDur(sl.deep).replace(' h', '') : '', !slc && sl.rem ? 'REM ' + fmtDur(sl.rem).replace(' h', '') : '', sl.rhr ? 'Ruhepuls ' + sl.rhr : '', sl.hrv ? 'HRV ' + sl.hrv + ' ms' : '', D.steps ? D.steps.toLocaleString('de-DE') + ' Schritte' : ''].filter(Boolean).map(x => x.replace(/ /g, '\u00a0')).join(' · ')}</small>` : ''}
-    ${sl.q || sl.fall || sl.note ? `<small class="mut slsum">${[sl.q ? REST_N[sl.q - 1] : '', sl.fall ? FALL_N[sl.fall] : ''].filter(Boolean).join(' · ')}${sl.note ? `<br>${esc(sl.note)}` : ''}</small>` : ''}
+    ${sl.q || sl.fall || sl.note || sl.up || sl.why || sl.spl ? `<small class="mut slsum">${[sl.q ? REST_N[sl.q - 1] : '', sl.fall ? FALL_N[sl.fall] : '', sl.spl ? (sl.spl === 'ja' ? 'mit Schiene' : 'ohne Schiene') : '', sl.up ? 'aufgestanden: ' + UP_N[sl.up] : ''].filter(Boolean).join(' · ')}${sl.why ? `<br>Spät wegen: ${esc(sl.why.map(k => k === 'sonst' && sl.whyNote ? sl.whyNote : WHY_N[k]).join(', '))}${sl.worth ? (sl.worth === 'ja' ? ' · hat sich gelohnt' : ' · hat sich nicht gelohnt') : ''}` : ''}${sl.note ? `<br>${esc(sl.note)}` : ''}</small>` : ''}
     <button class="more" data-act="moopen"><span>${D.mo ? 'Morgen-Check-in ändern' : 'Morgen-Check-in'}</span>${D.mo ? gl('check') : gl('right')}</button>
 `;
   P.coffee = `
@@ -816,7 +840,7 @@ function viewHeute() {
   const order = !isToday ? ['mood', 'sleep', 'coffee', 'sport', 'habit'] : hr < 11 ? ['sleep', 'mood', 'coffee', 'sport', 'habit'] : hr < 17 ? ['mood', 'coffee', 'sport', 'habit', 'sleep'] : ['mood', 'habit', 'sport', 'coffee', 'sleep'];
   const wdue = isToday ? wrDue() : null;
   const nAsk = isToday ? sbAskDays().length : 0, hlDue = isToday && hr >= 5 && sbSt() && Object.keys(hlAll()).length && !hlToday(), moDue = isToday && hr >= 4 && hr < 13 && !D.mo;
-  const top = (moDue ? `<section class="card hlbig"><h3>Guten Morgen</h3><small class="mut">${hlDue ? 'Erst die Uhrdaten holen, dann kurz den Morgen eintragen.' : 'Wie war die Nacht? Vier kurze Fragen.'}</small>${hlDue ? '<button class="btn pri" data-act="hlrun">Jetzt synchronisieren</button><button class="btn" data-act="moopen">Morgen-Check-in</button>' : '<button class="btn pri" data-act="moopen">Morgen-Check-in starten</button>'}</section>` : hlDue ? `<section class="card hlbig"><h3>Synchronisieren</h3><small class="mut">Schlaf und Werte von der Uhr fehlen für heute.</small><button class="btn pri" data-act="hlrun">Jetzt synchronisieren</button></section>` : '') + (nAsk ? `<section class="card cta"><div class="chead a-mood" role="button" tabindex="0" data-act="sbask"><div class="tile on-g">${tile('mood')}</div><h3>Unterschiede klären<small>${nAsk === 1 ? 'Ein Tag wurde' : nAsk + ' Tage wurden'} auf zwei Geräten verschieden eingetragen</small></h3>${gl('right', 'fchev')}</div></section>` : '') + (wdue ? `<section class="card cta"><div class="chead a-sleep" role="button" tabindex="0" data-act="wropen" data-w="${wdue}"><div class="tile on-g">${tile('sleep')}</div><h3>Wochenrückblick<small>KW ${isoWeek(wdue)} · 3 kurze Schritte</small></h3>${gl('right', 'fchev')}</div></section>` : '')
+  const top = (moDue ? `<section class="card hlbig"><h3>Guten Morgen</h3><small class="mut">${hlDue ? 'Erst die Uhrdaten holen, dann kurz den Morgen eintragen.' : 'Wie war die Nacht? Ein paar kurze Fragen.'}</small>${hlDue ? '<button class="btn pri" data-act="hlrun">Jetzt synchronisieren</button><button class="btn" data-act="moopen">Morgen-Check-in</button>' : '<button class="btn pri" data-act="moopen">Morgen-Check-in starten</button>'}</section>` : hlDue ? `<section class="card hlbig"><h3>Synchronisieren</h3><small class="mut">Schlaf und Werte von der Uhr fehlen für heute.</small><button class="btn pri" data-act="hlrun">Jetzt synchronisieren</button></section>` : '') + (nAsk ? `<section class="card cta"><div class="chead a-mood" role="button" tabindex="0" data-act="sbask"><div class="tile on-g">${tile('mood')}</div><h3>Unterschiede klären<small>${nAsk === 1 ? 'Ein Tag wurde' : nAsk + ' Tage wurden'} auf zwei Geräten verschieden eingetragen</small></h3>${gl('right', 'fchev')}</div></section>` : '') + (wdue ? `<section class="card cta"><div class="chead a-sleep" role="button" tabindex="0" data-act="wropen" data-w="${wdue}"><div class="tile on-g">${tile('sleep')}</div><h3>Wochenrückblick<small>KW ${isoWeek(wdue)} · 3 kurze Schritte</small></h3>${gl('right', 'fchev')}</div></section>` : '')
     + (isToday && hr >= 17 && !D.ci ? `<section class="card cta"><div class="chead a-mood" role="button" tabindex="0" data-act="ciopen"><div class="tile on-g">${tile('mood')}</div><h3>Abend-Check-in<small>7 kurze Schritte, etwa eine Minute</small></h3>${gl('right', 'fchev')}</div></section>` : '');
   const foot = `<section class="card"><h3>Tagesnotiz</h3><textarea data-f="day.note" placeholder="Wie war der Tag insgesamt?">${esc(D.note || '')}</textarea></section>
   <button class="more cilink" data-act="ciopen"><span>${D.ci ? 'Check-in erledigt · nochmal durchgehen' : 'Check-in für diesen Tag starten'}</span>${D.ci ? gl('check') : gl('right')}</button>`;
@@ -836,13 +860,26 @@ const AUTO_H = [
       ['a_uni', 'uni', 'Gelernt am Handy', 'heft', 'ge', [[120, 'ab 2 h'], [60, 'ab 1 h'], [30, 'ab 30 min']], 'unter 30 min']].map(([id, c, name, i, op, T, none]) => {
     const tier = d => { const D = DB.days[d]; if (!D || !(D.apps || []).length) return null; const m = bzMin(D, c); const k = T.findIndex(([g]) => op === 'lt' ? m < g : m >= g); return k < 0 ? { k: -1, t: none } : { k, t: T[k][1], top: k === 0 }; };
     return { id, name, i, open: d => d >= todayStr() ? 'kommt morgen' : 'keine Daten', f: d => { const r = tier(d); return r ? r.k >= 0 : null; }, sub: d => { const r = tier(d); return r ? r.t : ''; }, mid: d => { const r = tier(d); return !!(r && r.k > 0); } };
-  })
+  }),
+  /* 4.31: Aufstehzeit aus den Uhrdaten (Ende des Schlafs) gegen das Ziel; innerhalb der Toleranz blasser. */
+  { id: 'a_wake', name: 'Aufstehzeit eingehalten', i: 'sonnenaufgang', open: d => d >= todayStr() ? 'kommt mit den Uhrdaten' : 'keine Daten',
+    f: d => { const w = (day(d).sleep || {}).wake; return w ? tmin(w) <= tmin(wakeGoal(d)) + slCfg().tol : null; },
+    sub: d => { const w = (day(d).sleep || {}).wake; return w ? w + ' · Ziel ' + wakeGoal(d) : ''; },
+    mid: d => { const w = (day(d).sleep || {}).wake; return !!w && tmin(w) > tmin(wakeGoal(d)); } },
+  /* 4.31: Antwort im Morgen-Check-in. „ohne Wecker“ zählt nicht und unterbricht keine Serie. */
+  { id: 'a_up', name: 'Direkt aufgestanden', i: 'bett', open: d => d >= todayStr() ? 'im Morgen-Check-in' : 'keine Angabe',
+    f: d => { const u = (day(d).sleep || {}).up; return !u || u === 'ohne' ? null : u !== 'spaet'; },
+    sub: d => UP_N[(day(d).sleep || {}).up] || '', mid: d => (day(d).sleep || {}).up === '15', skip: d => (day(d).sleep || {}).up === 'ohne' }
 ];
-function autoStreak(a, d) { let x = d, n = 0; if (a.f(x) === null) x = addDays(x, -1); while (a.f(x) === true) { n++; x = addDays(x, -1); } return n; }
+function autoStreak(a, d) {
+  let x = d, n = 0; if (a.f(x) === null) x = addDays(x, -1);
+  for (let k = 0; k < 400; k++) { const v = a.f(x); if (v === true) n++; else if (!(v === null && a.skip && a.skip(x))) break; x = addDays(x, -1); }
+  return n;
+}
 function autoHab(a, d) {
   const v = a.f(d), n = autoStreak(a, d);
   const op = typeof a.open === 'function' ? a.open(d) : a.open, st = n ? `${n} ${n === 1 ? 'Tag' : 'Tage'} in Folge` : '';
-  const sub = v === null ? op + (n ? ' · ' + st : '') : a.sub ? [a.sub(d), v ? st : ''].filter(Boolean).join(' · ') : v ? st : 'diesmal nicht';
+  const sub = v === null ? (a.skip && a.skip(d) ? a.sub(d) : op) + (n ? ' · ' + st : '') : a.sub ? [a.sub(d), v ? st : ''].filter(Boolean).join(' · ') : v ? st : 'diesmal nicht';
   return `<div class="hab pos auto ${v ? 'on on-g' : v === null ? 'open' : ''} ${v && a.mid && a.mid(d) ? 'mid' : ''}">${ic(a.i)}<span>${esc(a.name)}<small>${sub}</small></span>${v ? gl('check', 'chk') : ''}</div>`;
 }
 /* Supplemente als zugeklappter Bereich bei den Gewohnheiten (4.15) – gleiche Daten wie im Abend-Check-in (D.sup). */
@@ -924,6 +961,30 @@ function wstats(dates) {
   return { tr: tr.length, M, moodAvg: avg(moods), durAvg: avg(dur), cofAvg: cof.length ? avg(cof) : null, over: cof.filter(v => v > DB.cfg.limit).length, lastAvg: avg(lasts),
     sportN: sp.reduce((a, b) => a + b, 0), sportDays: sp.filter(x => x > 0).length, ss: sleepStats(dates) };
 }
+/* 4.31: Rhythmus der Woche (Schlaf-Experiment): Ziele, Schwankung, Wochenend-Versatz, Gründe für späte Nächte – mit Vorwoche. */
+function rhythmWeek(dates) {
+  const P = dates.map(d => addDays(d, -7)), A = AUTO_H.find(x => x.id === 'a_wake'), U = AUTO_H.find(x => x.id === 'a_up');
+  const cnt = (a, ds) => { const v = ds.map(a.f).filter(x => x !== null); return v.length ? `${v.filter(Boolean).length} von ${v.length}` : null; };
+  const cur = sleepStats(dates), pre = sleepStats(P), pm = x => x == null ? '' : ` · ±${Math.round(x)}\u00a0min`;
+  const L = (l, n) => n ? `${l}<small class="mut">${n}</small>` : l, vs = y => y == null ? '' : `Vorwoche ±${Math.round(y)} min`;
+  const wk = dates.map(d => (day(d).sleep || {}).wake).filter(Boolean).sort((a, b) => tmin(a) - tmin(b));
+  const spl = dates.map(d => (day(d).sleep || {}).spl).filter(Boolean);
+  const why = {}; dates.forEach(d => { const sl = day(d).sleep || {}; (sl.why || []).forEach(k => { const o = why[k] || (why[k] = { n: 0, b: [], ja: 0, nj: 0 }); o.n++; if (sl.bed) o.b.push(bedU(tmin(sl.bed))); if (sl.worth) { o.nj++; if (sl.worth === 'ja') o.ja++; } }); });
+  const late = dates.filter(d => isLate(d)).length, wl = Object.entries(why).sort((a, b) => b[1].n - a[1].n);
+  const rows = [
+    cnt(A, dates) && ['Aufstehzeit eingehalten', cnt(A, dates)],
+    cnt(U, dates) && ['Direkt aufgestanden', cnt(U, dates)],
+    spl.length && ['Schlafschiene', `${spl.filter(x => x === 'ja').length} von ${spl.length}`],
+    cur && [L('Aufgewacht', vs(pre && pre.wakeSD)), `Ø ${clockM(cur.wakeAvg)}${pm(cur.wakeSD)}`],
+    cur && [L('Eingeschlafen', vs(pre && pre.bedSD)), `Ø ${clockFromU(cur.bedAvg)}${pm(cur.bedSD)}`],
+    wk.length >= 2 && ['Aufwachen zwischen', `${wk[0]} und ${wk[wk.length - 1]}`],
+    cur && cur.jet != null && [L('Wochenende', 'Schlafmitte' + (pre && pre.jet != null ? `, Vorwoche ${Math.round(pre.jet)} min` : '')), Math.abs(cur.jet) < 5 ? 'gleich' : Math.round(Math.abs(cur.jet)) + '\u00a0min ' + (cur.jet > 0 ? 'später' : 'früher')],
+    [L('Spät eingeschlafen', 'nach ' + slCfg().late), `${late} ${late === 1 ? 'Nacht' : 'Nächte'}`]
+  ].filter(Boolean);
+  if (rows.length < 2 && !wl.length) return '';
+  return rows.map(([k, v]) => `<div class="kv rw"><span>${k}</span><span>${v}</span></div>`).join('')
+    + (wl.length ? `<div class="lbl">Warum spät</div>` + wl.map(([k, o]) => `<div class="kv rw"><span>${L(esc(WHY_N[k] || k), o.nj ? `gelohnt ${o.ja} von ${o.nj}` : '')}</span><span>${o.n}×${o.b.length ? ' · Ø ' + clockFromU(avg(o.b)) : ''}</span></div>`).join('') : '');
+}
 function vWoche() {
   const dates = Array.from({ length: 7 }, (_, i) => addDays(S.week, i)), prevD = dates.map(d => addDays(d, -7)), today = todayStr();
   const a = wstats(dates), b = wstats(prevD), curW = weekStart(today), fmt = x => parse(x).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
@@ -943,6 +1004,7 @@ function vWoche() {
     ${best ? `<div class="kv"><span>Bester Tag</span><span>${WD[parse(dates[best[1]]).getDay()]} ${face(Math.round(best[0]), 'sm')}</span></div><div class="kv"><span>Schwächster Tag</span><span>${WD[parse(dates[worst[1]]).getDay()]} ${face(Math.round(worst[0]), 'sm')}</span></div>` : ''}`}</section>
   <section class="card"><h3>Schlaf</h3>${a.durAvg == null ? '<small>Kein Schlaf eingetragen.</small>' : `<div class="big">Ø ${fmtDur(a.durAvg)}</div>${dl(a.durAvg, b.durAvg, ' min', v => Math.round(v))}`}
     ${a.ss ? `<div class="sub">${rhythmBody(a.ss, dates)}</div>` : '<small>Für den Rhythmus braucht es Bett- und Aufwachzeit an mindestens 3 Nächten.</small>'}</section>
+  ${(() => { const r = rhythmWeek(dates); return r ? `<section class="card a-sleep"><h3>Rhythmus</h3>${r}<small class="mut">Ziele in Einstellungen → Erfassen → Schlafziele.</small></section>` : ''; })()}
   <section class="card"><h3>Koffein</h3>${a.cofAvg == null ? '<small>Nichts eingetragen.</small>' : `<div class="big">Ø ${Math.round(a.cofAvg)} mg / Tag</div>${dl(a.cofAvg, b.cofAvg, ' mg', v => Math.round(v))}
     <div class="kv"><span>Tage über dem Limit (${DB.cfg.limit} mg)</span><span>${a.over}</span></div>${a.lastAvg != null ? `<div class="kv"><span>Letzter Kaffee im Schnitt</span><span>${clockM(a.lastAvg)} Uhr</span></div>` : ''}`}</section>
   <section class="card"><h3>Sport</h3>${a.sportN ? `<div class="big">${a.sportN} ${a.sportN === 1 ? 'Einheit' : 'Einheiten'}</div>${dl(a.sportN, b.sportN, '', v => Math.round(v))}<div class="kv"><span>Aktive Tage</span><span>${a.sportDays} / 7</span></div>` : '<small>Kein Sport in dieser Woche.</small>'}</section>
@@ -1025,7 +1087,7 @@ function viewSettings() {
   const c = DB.cfg;
   const list = (kind, items) => `<div class="chips ${AREA[kind]}">${items.map(it => `<button class="chip ${it.hid ? 'hidc' : ''}" data-act="edit" data-kind="${kind}" data-id="${it.id}">${ic(itIc(kind, it))}<span>${esc(it.name)}</span>${kind === 'coffee' ? `<small>${it.mg}</small>` : ''}</button>`).join('')}<button class="chip new" data-act="edit" data-kind="${kind}" data-id="_new">${gl('plus')}<span>Neu</span></button></div><small class="mut">Antippen zum Bearbeiten. Blasse Einträge sind versteckt und stehen unter „weitere“.</small>`;
   return `<h2>Einstellungen</h2>
-  <details class="card grp" data-k="g-erf"><summary><span>Erfassen<small>Koffein, Sportarten, Gewohnheiten</small></span></summary>
+  <details class="card grp" data-k="g-erf"><summary><span>Erfassen<small>Koffein, Sportarten, Gewohnheiten, Schlafziele</small></span></summary>
   <details class="sub" data-k="s-Koffein"><summary>Koffein</summary>
     <label class="mut">Tageslimit (mg)<br><input type="number" inputmode="numeric" data-cfgv="limit" value="${c.limit}"></label>
     <label class="mut">Halbwertszeit von Koffein (Stunden, meist 3 bis 7)<br><input type="number" inputmode="decimal" step="0.5" data-cfgv="halfLife" value="${c.halfLife || 6}"></label>
@@ -1037,6 +1099,10 @@ function viewSettings() {
   <details class="sub" data-k="s-Gewohnheiten"><summary>Gewohnheiten</summary>
     ${list('habits', c.habits)}
     <small class="mut">Alte Einträge bleiben erhalten, auch wenn du eine Gewohnheit löschst.</small></details>
+  <details class="sub" data-k="s-Schlafziele"><summary>Schlafziele</summary>
+    ${[['wd', 'Aufstehen werktags'], ['we', 'Aufstehen am Wochenende'], ['late', 'Spät ist es ab']].map(([k, l]) => `<div class="kv"><span>${l}</span><button class="btn" data-act="sltime" data-k="${k}">${slCfg()[k]}</button></div>`).join('')}
+    <div class="lbl">Toleranz beim Aufstehen</div>${chips([[15, '15 min'], [30, '30 min'], [45, '45 min'], [60, '1 h']], slCfg().tol, 'sltol')}
+    <small class="mut">Aufstehzeit eingehalten: höchstens so viel nach dem Ziel aufgewacht (Uhrdaten). Nach „Spät ist es ab“ fragt der Morgen-Check-in, warum es spät wurde.</small></details>
   </details>
   <details class="card grp" data-k="g-verb" ${S.sbFirst || S.sbOpen || S.sbShow || S.puOpen || (sbSt() && (sbSt().delHold || []).length) ? 'open' : ''}><summary><span>Verbindungen<small>Sync, Apple Health, Mitteilungen, Geld'n Stuff</small></span></summary>
   ${sbSection()}
@@ -1166,7 +1232,10 @@ const A = {
   srate(el) { const o = sec(S.date, 'sleep'), v = +el.dataset.v; if (o.q === v) delete o.q; else o.q = v; cleanDay(S.date); save(); },
   tag(el) { const o = sec(S.date, 'mood'), t = el.dataset.v, a = o.tags || (o.tags = []); const i = a.indexOf(t); if (i >= 0) a.splice(i, 1); else a.push(t); if (t === 'Kopfschmerzen') { if (i >= 0) delete o.kopf; else o.kopf = 3; } if (!a.length) delete o.tags; cleanDay(S.date); save(); },
   qnext() { const cur = S.qi[S.date] ?? (parse(S.date).getTime() / 864e5 | 0); S.qi[S.date] = (cur + 1) % QS.length; },
-  sfall(el) { chipSet('sleep', 'fall', el); }, swakes(el) { chipSet('sleep', 'wakes', el); }, smorning(el) { chipSet('sleep', 'morning', el); },
+  sltol(el) { DB.cfg.sl = Object.assign({}, DB.cfg.sl, { tol: Number(el.dataset.v) }); save(); },
+  sltime(el) { const k = el.dataset.k; openTime({ title: { wd: 'Aufstehen werktags', we: 'Aufstehen am Wochenende', late: 'Spät ist es ab' }[k], orig: slCfg()[k], def: SL_DEF[k], canClear: false, apply: v => { if (v) { DB.cfg.sl = Object.assign({}, DB.cfg.sl, { [k]: v }); save(); } } }); return 'noRender'; },
+  sfall(el) { chipSet('sleep', 'fall', el); }, sup2(el) { chipSet('sleep', 'up', el); }, sspl(el) { chipSet('sleep', 'spl', el); }, sworth(el) { chipSet('sleep', 'worth', el); },
+  swhy(el) { const o = sec(S.date, 'sleep'), v = el.dataset.v, a = o.why || (o.why = []), i = a.indexOf(v); if (i >= 0) a.splice(i, 1); else a.push(v); if (v === 'sonst' && i >= 0) delete o.whyNote; if (!a.length) { delete o.why; delete o.worth; } cleanDay(S.date); save(); }, swakes(el) { chipSet('sleep', 'wakes', el); }, smorning(el) { chipSet('sleep', 'morning', el); },
   krank() { const o = sec(S.date, 'ev'); if (o.krank) delete o.krank; else o.krank = 1; cleanDay(S.date); save(); },
   did(el) { const o = sec(S.date, 'did'), id = el.dataset.id, a = o.t || (o.t = []), k = a.indexOf(id); if (k >= 0) { a.splice(k, 1); if (o.h) { delete o.h[id]; if (!Object.keys(o.h).length) delete o.h; } } else a.push(id); if (!a.length) delete o.t; cleanDay(S.date); save(); },
   dhrs(el) { const o = sec(S.date, 'did'), h = o.h || (o.h = {}), k = el.dataset.id, v = +el.dataset.v; if (h[k] === v) delete h[k]; else h[k] = v; if (!Object.keys(h).length) delete o.h; cleanDay(S.date); save(); },
@@ -1262,6 +1331,7 @@ const A = {
   hlrun() { hlRun(); return 'noRender'; },
   puon() { S.puOpen = 1; S.puMsg = 'Wird eingeschaltet …'; puOn().catch(e => { S.puMsg = 'Hat nicht geklappt: ' + e.message; }).then(render); return 'noRender'; },
   puoff() { S.puOpen = 1; puOff().then(render); return 'noRender'; },
+  pumood() { S.puOpen = 1; puMood().then(render); return 'noRender'; },
   putest() { S.puOpen = 1; S.puMsg = 'Wird gesendet …'; render(); puFn({ mode: 'test', code: sbSt().code }).then(j => { S.puMsg = j.n ? 'Gesendet. Die Mitteilung sollte gleich erscheinen.' : 'Kein Gerät angemeldet. Bitte aus- und wieder einschalten.'; }).catch(e => { S.puMsg = 'Hat nicht geklappt: ' + e.message; }).then(render); return 'noRender'; },
 
   sbcreate() { sbSave({ code: sbNewCode() }); S.sbShow = 1; S.sbOpen = 1; S.sbMsg = 'Code erzeugt. Deine Daten werden jetzt hochgeladen.'; sbRun({ full: true, ui: 1 }); },
@@ -1573,12 +1643,34 @@ function evBox(D) {
 }
 const didHas = (d, id) => ((day(d).did || {}).t || []).includes(id);
 const didRun = (d, id) => { let n = 0; while (didHas(addDays(d, -n), id) && n < 400) n++; return n; };
+/* 4.31: „Warum spät?“ nur, wenn die Einschlafzeit nach der Grenze liegt (ohne Uhrdaten immer, mit Hinweis) oder schon etwas gewählt ist. */
+function whyBox(d) {
+  const sl = day(d).sleep || {}, w = sl.why || [], late = isLate(d), chk = gl('check', 'chk');
+  if (late === false && !w.length && !sl.worth) return '';
+  const chip = ([k, l]) => { const on = w.includes(k); return `<button class="chip ${on ? 'on' : ''}" data-act="swhy" data-v="${k}" aria-pressed="${on}"><span>${l}</span>${on ? chk : ''}</button>`; };
+  return `<div class="lbl">Warum wurde es spät?${late ? ` <span class="mut">eingeschlafen ${sl.bed}</span>` : ''}</div><div class="chips">${WHY.map(chip).join('')}</div>
+    ${late === null ? '<small class="hint">Nur ausfüllen, wenn es spät wurde.</small>' : ''}
+    ${w.includes('sonst') ? `<input type="text" data-f="sleep.whyNote" placeholder="Was war es?" value="${esc(sl.whyNote || '')}">` : ''}
+    ${w.length ? `<div class="lbl">Hat sich gelohnt?</div>${chips([['ja', 'ja'], ['nein', 'nein']], sl.worth, 'sworth')}` : ''}`;
+}
+/* 4.31: S.mo === 2 = kurzes Stimmungs-Blatt (aus der Stimmungs-Erinnerung). */
+function mqSheet() {
+  const D = day(S.date), m = D.mood || {}, a = moodAct(m), l = moodSorted(m), i = a ? Math.round(a.v) : 3;
+  return `<div class="a-mood mo"><h3>Wie geht's dir gerade?</h3>
+    <div class="moodbox ${a ? '' : 'unset'}"><div class="moodtop"><span class="moodemo" id="mood-e">${face(i)}</span><span class="grow mlab" id="mood-l">${a ? moodTxt(a) : 'Finger aufs Feld legen'}</span></div>${moodField(l, a)}</div>
+    ${a ? tagChips(m) : ''}</div>
+    <div class="row ci-nav"><button class="btn pri grow" data-act="sclose">Fertig</button></div>`;
+}
 function moSheet() {
+  if (S.mo === 2) return mqSheet();
   const D = day(S.date), sl = D.sleep || {}, m = D.mood || {}, a = moodAct(m), l = moodSorted(m), i = a ? Math.round(a.v) : 3;
   const uhr = sl.bed && sl.wake ? `${sl.bed}–${sl.wake} · ${fmtDur(sleepDur(sl))}` : '';
   return `<div class="a-sleep mo"><h3>Guten Morgen</h3>${uhr ? `<small class="mut">Von der Uhr: ${uhr}</small>` : ''}
     <div class="lbl">Wie erholt fühlst du dich?</div>${restFaces(sl)}
-    <div class="lbl">Wie schnell bist du eingeschlafen?</div>${chips([['schnell', 'schnell'], ['normal', 'normal'], ['lange', 'lange gebraucht']], sl.fall, 'sfall')}</div>
+    <div class="lbl">Wie schnell bist du eingeschlafen?</div>${chips([['schnell', 'schnell'], ['normal', 'normal'], ['lange', 'lange gebraucht']], sl.fall, 'sfall')}
+    <div class="lbl">Schlafschiene getragen?</div>${chips([['ja', 'ja'], ['nein', 'nein']], sl.spl, 'sspl')}
+    <div class="lbl">Nach dem Wecker aufgestanden?</div>${chips(UP, sl.up, 'sup2')}
+    ${whyBox(S.date)}</div>
     <div class="a-mood mo"><div class="lbl">Stimmung und Energie gerade</div>
     <div class="moodbox ${a ? '' : 'unset'}"><div class="moodtop"><span class="moodemo" id="mood-e">${face(i)}</span><span class="grow mlab" id="mood-l">${a ? moodTxt(a) : 'Finger aufs Feld legen'}</span></div>${moodField(l, a)}</div></div>
     <div class="a-sleep mo"><div class="lbl">Träume oder Notiz zur Nacht</div><textarea data-f="sleep.note" placeholder="Optional">${esc(sl.note || '')}</textarea></div>
@@ -1609,7 +1701,7 @@ function ciSheet() {
   } else if (i === 3) {
     const e = D.ev || {}, w = (D.did || {}).t || [];
     b = `<div class="a-mood"><h3>Wie war dein Tag?</h3>${evRows(D, ['zf', 'ko'].concat(w.includes('uni') || w.includes('arbeit') || e.st ? ['st'] : []))}
-      <div class="chips evsick">${JA.map(([k, l]) => `<button class="chip ${e[k] ? 'on on-g' : ''}" data-act="ja" data-id="${k}" aria-pressed="${!!e[k]}"><span>${l}</span>${e[k] ? chk : ''}</button>`).join('')}</div><small class="hint">Nur antippen, was zutrifft.</small></div>`;
+      <div class="chips evsick">${JA.filter(([k]) => k !== 'bild' || e.bild).map(([k, l]) => `<button class="chip ${e[k] ? 'on on-g' : ''}" data-act="ja" data-id="${k}" aria-pressed="${!!e[k]}"><span>${l}</span>${e[k] ? chk : ''}</button>`).join('')}</div><small class="hint">Nur antippen, was zutrifft.</small></div>`;
   } else if (i === 4) {
     const g = type => { const v = DB.cfg.habits.filter(h => h.type === type && (!h.hid || H[h.id])); return v.length ? `<div class="hgrid">${v.map(h => `<button class="hab ${h.type} ${H[h.id] ? 'on on-g' : ''}" data-act="hab" data-id="${h.id}" aria-pressed="${!!H[h.id]}">${ic(itIc('habits', h))}<span>${esc(h.name)}</span>${H[h.id] ? chk : ''}</button>`).join('')}</div>` : ''; };
     b = `<div class="a-habit"><h3>Was hast du heute geschafft?</h3>${g('pos')}<div class="lbl">Und was ist passiert?</div>${g('neg')}${supBox(D)}</div>`;
@@ -1644,7 +1736,7 @@ function wrSheet() {
       <div class="kv"><span>Sport</span><span>${a.sportN}× an ${a.sportDays} ${a.sportDays === 1 ? 'Tag' : 'Tagen'}${dl(a.sportN, p.sportN, '', r0)}</span></div>
       <div class="kv"><span>Positive Gewohnheiten</span><span>${hp} Haken</span></div>
       <small class="hint">Kleine Zahl: Unterschied zur Vorwoche. ${a.tr} von 7 Tagen mit Einträgen.</small>
-      ${plan ? `<div class="note"><small>Dein Vorsatz für diese Woche war</small>${esc(plan)}</div>` : ''}${insBox(w)}</div>`;
+      ${plan ? `<div class="note"><small>Dein Vorsatz für diese Woche war</small>${esc(plan)}</div>` : ''}${(() => { const r = rhythmWeek(dates); return r ? `<div class="lbl">Rhythmus</div>${r}` : ''; })()}${insBox(w)}</div>`;
   } else if (i === 1) {
     b = `<div class="a-mood"><h3>Wie war die Woche insgesamt?</h3><div class="smileys">${MOOD_N.map((n, k) => { const on = o.v === k + 1; return `<button class="sm ${on ? 'on' : ''}" data-act="wrrate" data-v="${k + 1}" aria-label="${n}" aria-pressed="${on}">${face(k + 1)}${on ? `<i class="badge">${gl('check')}</i>` : ''}</button>`; }).join('')}</div>
       <div class="lbl">Was war der schönste Moment?</div><textarea data-wr="best" placeholder="Daran erinnere ich dich, wenn es mal nicht so läuft.">${esc(o.best || '')}</textarea></div>`;
@@ -1969,3 +2061,6 @@ function wxSheet() {
 
 render();
 setTimeout(() => { if (sbSt()) sbRun(); else syncDaily(); puCheck(); }, 600);
+/* 4.31: Mitteilung „Stimmung“ antippen → kurzes Stimmungs-Blatt */
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.go) goTo(e.data.go); });
+if (location.hash.length > 1) { const g = location.hash.slice(1); history.replaceState(null, '', location.pathname + location.search); setTimeout(() => goTo(g), 300); }

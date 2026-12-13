@@ -16,7 +16,7 @@ with sync_playwright() as p:
     pg.locator('#app .hlbig [data-act=moopen]').click(); pg.wait_for_timeout(200)
     res.append(('blatt', not pg.locator('#sheet').is_hidden() and 'Wie schnell' in pg.inner_text('#sbody')))
     pg.locator('#sbody [data-act=srate][data-v="4"]').click(); pg.locator('#sbody [data-act=sfall][data-v=schnell]').click()
-    f = pg.locator('#sbody #mfield').bounding_box(); pg.mouse.move(f['x'] + f['width'] * .75, f['y'] + f['height'] * .25); pg.mouse.down(); pg.mouse.move(f['x'] + f['width'] * .76, f['y'] + f['height'] * .26); pg.mouse.up(); pg.wait_for_timeout(200)
+    pg.locator('#sbody #mfield').scroll_into_view_if_needed(); f = pg.locator('#sbody #mfield').bounding_box(); pg.mouse.move(f['x'] + f['width'] * .75, f['y'] + f['height'] * .25); pg.mouse.down(); pg.mouse.move(f['x'] + f['width'] * .76, f['y'] + f['height'] * .26); pg.mouse.up(); pg.wait_for_timeout(200)
     pg.locator('#sbody textarea').fill('Wirr geträumt'); pg.locator('#sbody textarea').blur(); pg.wait_for_timeout(300)
     pg.screenshot(path='/tmp/mo_blatt.png')
     D = pg.evaluate("day(todayStr())")

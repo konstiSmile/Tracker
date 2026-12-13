@@ -23,7 +23,7 @@ with sync_playwright() as p:
     g = pg.evaluate("['21:30','22:00','22:01','23:00','23:59','00:10'].map(b => AUTO_H.slice(1, 4).map(a => { DB.days['2026-11-20'] = {sleep:{bed:b}}; return a.f('2026-11-20'); }))")
     res.append(('stufen', g == [[True,True,True],[True,True,True],[False,True,True],[False,True,True],[False,False,True],[False,False,False]], g))
     pg.evaluate("DB.cfg.fold={};render()"); t0 = pg.inner_text('.card.a-habit')
-    res.append(('zugeklappt', 'Automatisch · 2 von 7' in t0 and 'Kein Koffein' not in t0 and t0.index('Negativ') < t0.index('Automatisch'), t0[-400:]))
+    res.append(('zugeklappt', 'Automatisch · 3 von 9' in t0 and 'Kein Koffein' not in t0 and t0.index('Negativ') < t0.index('Automatisch'), t0[-400:]))
     pg.click('.card.a-habit [data-k=hauto]'); t = pg.inner_text('.card.a-habit')
     res.append(('karte', 'Automatisch' in t and 'Kein Koffein ab 14 Uhr' in t and '2 Tage in Folge' in t))
     pg.locator('.card.a-habit').screenshot(path='/tmp/auto.png')

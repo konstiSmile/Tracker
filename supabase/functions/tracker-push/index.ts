@@ -1,4 +1,4 @@
-// Tracker – Edge Function „tracker-push“ (4.2). Im Supabase-Dashboard anlegen, „Verify JWT“ AUS.
+// Tracker – Edge Function „tracker-push“ (4.2, Stimmungs-Erinnerungen ab 4.31). Im Supabase-Dashboard anlegen, „Verify JWT“ AUS.
 // Aufrufe:
 //   {}                          → Zeitplan (pg_cron alle 15 Min.): sendet, was laut tr_push_due fällig ist
 //   {"mode":"key"}              → öffentlicher VAPID-Schlüssel für die App (legt beim ersten Mal ein Schlüsselpaar an)
@@ -15,6 +15,8 @@ const TEXT: Record<string, { title: string; body: string }> = {
   c: { title: 'Uhrdaten fehlen noch', body: 'Heute sind noch keine Daten von der Uhr angekommen.' },
   test: { title: 'Tracker', body: 'Test: Mitteilungen funktionieren.' },
 };
+// 4.31: Stimmungs-Erinnerungen, Text wechselt zufällig. Tippen öffnet direkt die Stimmungs-Eingabe.
+const MOOD = ['Wie geht\'s dir gerade?', 'Kurz eintragen: Stimmung jetzt?', 'Wie läuft der Tag bisher?', 'Wie fühlst du dich in diesem Moment?', 'Kurzer Check: Wie ist deine Stimmung?', 'Wie geht es dir seit heute Morgen?'];
 
 let keys: { pub: string; priv: string } | null = null;
 async function vapid() {
@@ -33,10 +35,11 @@ async function vapid() {
 
 type Sub = { endpoint: string; p256dh: string; auth: string; kind?: string };
 async function send(s: Sub, kind: string) {
-  const t = TEXT[kind] || TEXT.test;
+  const t = kind === 'mood' ? { title: 'Stimmung', body: MOOD[Math.floor(Math.random() * MOOD.length)] } : TEXT[kind] || TEXT.test;
+  const extra = kind === 'mood' ? { tag: 'mood', url: './#stimmung', go: 'mood' } : { tag: kind === 'test' ? 'test' : 'health', url: './' };
   try {
     await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-      JSON.stringify({ ...t, tag: kind === 'test' ? 'test' : 'health', url: './' }), { TTL: 3 * 3600, urgency: 'high' });
+      JSON.stringify({ ...t, ...extra }), { TTL: kind === 'mood' ? 3600 : 3 * 3600, urgency: 'high' });
     return 'ok';
   } catch (e) {
     const sc = (e as { statusCode?: number }).statusCode;
@@ -60,7 +63,10 @@ Deno.serve(async (req) => {
     }
     const { data, error } = await db.rpc('tr_push_due');
     if (error) throw error;
-    const r = await Promise.all((data as Sub[]).map((s) => send(s, s.kind || 'm')));
+    // Stimmungs-Erinnerungen: Fehler hier (z. B. SQL noch nicht ausgeführt) stoppen die Morgen-Mitteilungen nicht
+    const mo = await db.rpc('tr_push_mood_due');
+    const list = (data as Sub[]).concat(mo.error ? [] : (mo.data as Sub[]) || []);
+    const r = await Promise.all(list.map((s) => send(s, s.kind || 'm')));
     return json({ ok: true, n: r.length, r });
   } catch (e) {
     return json({ ok: false, error: String((e as Error).message || e) }, 500);

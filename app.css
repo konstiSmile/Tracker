@@ -476,3 +476,7 @@ html::after{content:"";position:fixed;left:0;right:0;top:auto;bottom:0;height:ca
 .bzpick .chip.on{background:var(--inset-2);color:var(--ink);font-weight:400;box-shadow:inset 0 0 0 1.5px var(--acc)}
 
 .hab.auto.mid{filter:saturate(.5) brightness(1.08)}   /* 4.30: untere Stufe erreicht, oberste nicht */
+/* 4.31: Rhythmus – Zusatzzeile unter der Beschriftung, Wert in einer Zeile */
+.kv.rw>span:first-child{display:block}
+.kv.rw>span:first-child small{display:block;font-size:.85em}
+.kv.rw>span:last-child{white-space:nowrap;align-self:flex-start}
