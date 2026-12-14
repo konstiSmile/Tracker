@@ -1,6 +1,6 @@
 'use strict';
 /* Tracker – Stimmung, Schlaf, Kaffee, Sport, Gewohnheiten. Daten nur lokal (localStorage). */
-const VERSION = '4.32';
+const VERSION = '4.33';
 const KEY = 'tracker-v1';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -1417,12 +1417,16 @@ function geCfg() { try { return JSON.parse(localStorage.getItem('tracker-geld'))
 function geOk() { const c = geCfg(); return !!(c.url && c.key); }
 /* 4.32: zuletzt über den Tracker eingetragene Ausgaben (nur dieses Gerät, Einträge aus der Geld'n-Stuff-App fehlen). */
 function geLog() { try { return JSON.parse(localStorage.getItem('tracker-geld-log')) || []; } catch (e) { return []; } }
-function geLogSet(l) { try { localStorage.setItem('tracker-geld-log', JSON.stringify(l.slice(0, 20))); } catch (e) { } }
+function geLogSet(l) { try { localStorage.setItem('tracker-geld-log', JSON.stringify(l.slice(0, 80))); } catch (e) { } }
+/* 4.33: letzte 7 Tage nach Tagen gruppiert (Variante B), mit Tagessumme; Bereich scrollt, oben die neuesten. */
 function geRecent() {
-  const l = geLog().slice(0, 5), t = todayStr(), y = addDays(t, -1);
+  const t = todayStr(), y = addDays(t, -1), von = addDays(t, -6);
+  const l = geLog().filter(e => e.d >= von && e.d <= t).sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0);
   if (!l.length) return '';
-  const dl = d => d === t ? 'Heute' : d === y ? 'Gestern' : parse(d).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });
-  return `<div class="lbl">Zuletzt eingetragen</div><div class="glog">${l.map(e => `<div class="glrow">${geIc(e.k)}<span class="grow"><span>${esc(e.k)}</span><small class="mut">${dl(e.d)}${e.n ? ' · ' + esc(e.n) : ''}</small></span><span class="glbet">${geEur(e.v)}</span></div>`).join('')}</div>`;
+  const dl = d => d === t ? 'Heute' : d === y ? 'Gestern' : parse(d).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' });
+  const sum = a => a.reduce((x, e) => x + Number(e.v), 0), days = [...new Set(l.map(e => e.d))];
+  return `<div class="glhead"><span>Letzte 7 Tage</span><span>${geEur(sum(l).toFixed(2))}</span></div><div class="glscroll">${days.map(d => { const es = l.filter(e => e.d === d);
+    return `<div class="gday"><span>${dl(d)}</span><span>${geEur(sum(es).toFixed(2))}</span></div><div class="glog">${es.map(e => `<div class="glrow">${geIc(e.k)}<span class="glt"><span>${esc(e.k)}</span>${e.n ? `<small>${esc(e.n)}</small>` : ''}</span><span class="glbet">${geEur(e.v)}</span></div>`).join('')}</div>`; }).join('')}</div>`;
 }
 function geLists() { try { return JSON.parse(localStorage.getItem('tracker-geld-lists')); } catch (e) { return null; } }
 const GE_IC = { 'Essen': ['g_essen', 'o'], 'Sonstige Ausgabe': ['g_beleg', 'p'], 'Einkaufen': ['g_einkauf', 'g'], 'Bestellen': ['g_bestellen', 'o'], 'Mensa Essen': ['g_mensa', 'p'], 'OnTheGo': ['g_onthego', 'y'], 'Restaurant': ['g_restaurant', 'r'], 'Cafe und Kaffee': ['g_cafe', 'y'], 'ToGoodToGo': ['g_tgtg', 'g'], 'Haushalt': ['g_haushalt', 'p'], 'Drogerie': ['g_drogerie', 'v'], 'Kleidung': ['g_kleidung', 'r'], 'Sport und Fahrrad': ['g_rad', 'g'], 'Technik': ['g_technik', 'p'], 'Freizeit und Ausflüge': ['g_freizeit', 'v'], 'Mobilität': ['g_mobil', 'p'], 'Geschenke': ['g_geschenk', 'r'], 'Urlaub': ['g_urlaub', 'y'], 'Uni': ['g_uni', 'v'], 'Sonstiges': ['g_sonst', 'n'] };

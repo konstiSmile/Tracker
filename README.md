@@ -238,6 +238,10 @@ Eigenes Zeitrad statt der Browser-Zeitfelder: Stunden 00–23, Minuten in 5-Minu
 ## Version 4.13 (27.11.2026) – Sport als Kacheln
 - Sport-Karte und Check-in Schritt 6: Dreier-Kacheln wie bei den Gewohnheiten (`.hab` in `.hgrid`), Zähler „2ד oben rechts, „Neu“ als Kachel. Namen der Sportarten unverändert (Einträge hängen am Namen).
 
+## Version 4.33 (14.12.2026) – Ausgaben der Woche
+- Ausgabe-Blatt: „Letzte 7 Tage“ mit Wochensumme, darunter nach Tagen gruppiert (Heute, Gestern, „Sa., 12.12.“) mit Tagessumme (Variante B). Der Bereich scrollt (max. 300 px, die neuesten 3–5 sichtbar). Log hält bis zu 80 Einträge.
+- Stil-Dateien bekommen wieder eine neue `?v=` (tokens.css, app.css, icons.js standen noch auf 4.22 → iPhone zeigte in 4.32 alte Stile). **Bei jeder Version alle vier `?v=` in index.html hochzählen.**
+
 ## Version 4.32 (14.12.2026) – Zuletzt eingetragene Ausgaben
 - Ausgabe-Blatt (Plus): unter den Bereichen die letzten 5 Einträge (Kategorie, Datum, Notiz, Betrag). Nur was über den Tracker auf diesem Gerät eingetragen wurde (localStorage `tracker-geld-log`, max. 20, `geLog`/`geRecent`); Rückgängig entfernt den Eintrag auch dort. Einträge aus der Geld'n-Stuff-App fehlen (dafür bräuchte „Geld Eingang“ eine Leseabfrage). Test t21 ergänzt.
 

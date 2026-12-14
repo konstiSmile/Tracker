@@ -53,7 +53,7 @@ with sync_playwright() as p:
     pg.evaluate("localStorage.setItem('tracker-geld-log', JSON.stringify(JSON.parse(localStorage.getItem('tracker-geld-log')).concat([{b:'Sonstige Ausgabe',k:'Drogerie',v:'3.95',n:'',d:'2026-11-20',jahr:2026,row:100}])))")
     pg.evaluate("A.gopen()"); pg.wait_for_timeout(200)
     t = pg.inner_text('#sbody')
-    res.append(('zuletzt', 'Zuletzt eingetragen' in t and 'Restaurant' in t and 'Gestern · Pizza' in t and '12,50 €' in t and '20.11.' in t and '3,95 €' in t, t))
+    res.append(('letzte 7 tage', 'Letzte 7 Tage' in t and 'GESTERN' in t.upper() and 'Pizza' in t and '12,50 €' in t and 'Drogerie' not in t, t))
     pg.locator('#sheet .sheet-body').screenshot(path='/tmp/g_zuletzt.png')
     pg.evaluate("closeSheet()")
     pg.click('#toast [data-act=gundo]'); pg.wait_for_timeout(300)
