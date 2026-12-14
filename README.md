@@ -238,6 +238,9 @@ Eigenes Zeitrad statt der Browser-Zeitfelder: Stunden 00–23, Minuten in 5-Minu
 ## Version 4.13 (27.11.2026) – Sport als Kacheln
 - Sport-Karte und Check-in Schritt 6: Dreier-Kacheln wie bei den Gewohnheiten (`.hab` in `.hgrid`), Zähler „2ד oben rechts, „Neu“ als Kachel. Namen der Sportarten unverändert (Einträge hängen am Namen).
 
+## Version 4.32 (14.12.2026) – Zuletzt eingetragene Ausgaben
+- Ausgabe-Blatt (Plus): unter den Bereichen die letzten 5 Einträge (Kategorie, Datum, Notiz, Betrag). Nur was über den Tracker auf diesem Gerät eingetragen wurde (localStorage `tracker-geld-log`, max. 20, `geLog`/`geRecent`); Rückgängig entfernt den Eintrag auch dort. Einträge aus der Geld'n-Stuff-App fehlen (dafür bräuchte „Geld Eingang“ eine Leseabfrage). Test t21 ergänzt.
+
 ## Version 4.31 (13.12.2026) – Schlaf-Experiment, Stimmungs-Erinnerungen
 - **Morgen-Check-in** neu: „Schlafschiene getragen?“ (`sleep.spl` ja/nein), „Nach dem Wecker aufgestanden?“ (`sleep.up`: sofort · 15 · spaet · ohne), „Warum wurde es spät?“ (`sleep.why` Mehrfachauswahl aus `WHY`, bei Sonstiges `sleep.whyNote`, danach „Hat sich gelohnt?“ `sleep.worth`). Die Warum-Frage erscheint nur, wenn die Einschlafzeit nach „Spät ist es ab“ liegt (`isLate`, ohne Uhrdaten immer mit Hinweis). Schlaf-Karte zeigt die Antworten in der Zusammenfassung.
 - **Schlafziele** (Einstellungen → Erfassen, `DB.cfg.sl` = `{wd, we, tol, late}`, Standard 7:00 / 8:00 / 30 min / 23:30).

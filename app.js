@@ -1,6 +1,6 @@
 'use strict';
 /* Tracker – Stimmung, Schlaf, Kaffee, Sport, Gewohnheiten. Daten nur lokal (localStorage). */
-const VERSION = '4.31';
+const VERSION = '4.32';
 const KEY = 'tracker-v1';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -1415,6 +1415,15 @@ function closeSheet() { $('#sheet').hidden = true; S.wxs = 0; S.sp = null; S.ed 
    Adresse und Passwort nur in localStorage „tracker-geld“ ({url, key}), nie im Code. Kategorien zwischengespeichert in „tracker-geld-lists“. */
 function geCfg() { try { return JSON.parse(localStorage.getItem('tracker-geld')) || {}; } catch (e) { return {}; } }
 function geOk() { const c = geCfg(); return !!(c.url && c.key); }
+/* 4.32: zuletzt über den Tracker eingetragene Ausgaben (nur dieses Gerät, Einträge aus der Geld'n-Stuff-App fehlen). */
+function geLog() { try { return JSON.parse(localStorage.getItem('tracker-geld-log')) || []; } catch (e) { return []; } }
+function geLogSet(l) { try { localStorage.setItem('tracker-geld-log', JSON.stringify(l.slice(0, 20))); } catch (e) { } }
+function geRecent() {
+  const l = geLog().slice(0, 5), t = todayStr(), y = addDays(t, -1);
+  if (!l.length) return '';
+  const dl = d => d === t ? 'Heute' : d === y ? 'Gestern' : parse(d).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });
+  return `<div class="lbl">Zuletzt eingetragen</div><div class="glog">${l.map(e => `<div class="glrow">${geIc(e.k)}<span class="grow"><span>${esc(e.k)}</span><small class="mut">${dl(e.d)}${e.n ? ' · ' + esc(e.n) : ''}</small></span><span class="glbet">${geEur(e.v)}</span></div>`).join('')}</div>`;
+}
 function geLists() { try { return JSON.parse(localStorage.getItem('tracker-geld-lists')); } catch (e) { return null; } }
 const GE_IC = { 'Essen': ['g_essen', 'o'], 'Sonstige Ausgabe': ['g_beleg', 'p'], 'Einkaufen': ['g_einkauf', 'g'], 'Bestellen': ['g_bestellen', 'o'], 'Mensa Essen': ['g_mensa', 'p'], 'OnTheGo': ['g_onthego', 'y'], 'Restaurant': ['g_restaurant', 'r'], 'Cafe und Kaffee': ['g_cafe', 'y'], 'ToGoodToGo': ['g_tgtg', 'g'], 'Haushalt': ['g_haushalt', 'p'], 'Drogerie': ['g_drogerie', 'v'], 'Kleidung': ['g_kleidung', 'r'], 'Sport und Fahrrad': ['g_rad', 'g'], 'Technik': ['g_technik', 'p'], 'Freizeit und Ausflüge': ['g_freizeit', 'v'], 'Mobilität': ['g_mobil', 'p'], 'Geschenke': ['g_geschenk', 'r'], 'Urlaub': ['g_urlaub', 'y'], 'Uni': ['g_uni', 'v'], 'Sonstiges': ['g_sonst', 'n'] };
 const geIc = n => { const [g, h] = GE_IC[n] || ['g_punkt', 'n']; return `<span class="gci h-${h}">${gl(g)}</span>`; };
@@ -1439,7 +1448,7 @@ async function geRefresh() {
 function gdSheet() {
   const g = S.gd, L = geLists(), back = `<button class="gback" data-act="gback" aria-label="Zurück">${gl('left')}</button>`;
   if (!L) return `<div class="gd"><h3>Ausgabe</h3>${g.lerr ? `<p class="gerr">${esc(g.lerr)}</p><button class="btn" data-act="gretry">Erneut versuchen</button>` : '<p class="mut">Kategorien werden geladen …</p>'}</div>`;
-  if (g.step === 0) return `<div class="gd"><h3>Ausgabe</h3><div class="hgrid two">${Object.keys(L.bereiche).map(b => `<button class="hab gt" data-act="gber" data-v="${esc(b)}">${geIc(b)}<span>${esc(b)}</span></button>`).join('')}</div></div>`;
+  if (g.step === 0) return `<div class="gd"><h3>Ausgabe</h3><div class="hgrid two">${Object.keys(L.bereiche).map(b => `<button class="hab gt" data-act="gber" data-v="${esc(b)}">${geIc(b)}<span>${esc(b)}</span></button>`).join('')}</div>${geRecent()}</div>`;
   if (g.step === 1) return `<div class="gd"><div class="ghead">${back}<h3>${esc(g.b)}</h3></div><div class="hgrid">${(L.bereiche[g.b] || []).map(k => `<button class="hab gt" data-act="gkat" data-v="${esc(k)}">${geIc(k)}<span>${esc(k)}</span></button>`).join('')}</div></div>`;
   const tips = ((L.notizen || {})[g.b + '|' + g.k] || (L.notizen || {})[g.b] || []).slice(0, 5), t = todayStr(), y = addDays(t, -1);
   return `<div class="gd"><div class="ghead">${back}${geIc(g.k)}<h3>${esc(g.k)}</h3></div>
@@ -1471,6 +1480,7 @@ Object.assign(A, {
     try {
       const j = await geCall({ a: 'save', e: { bereich: g.b, kategorie: g.k, betrag: v.replace('.', ','), notiz: g.notiz.trim(), datum: g.datum } });
       S.gLast = { jahr: j.jahr, row: j.row, sig: j.sig };
+      geLogSet([{ b: g.b, k: g.k, v: v.replace(',', '.'), n: g.notiz.trim(), d: g.datum, jahr: j.jahr, row: j.row }].concat(geLog()));
       if (S.gd === g) closeSheet();
       toastAct('✓ ' + geEur(v) + ' · ' + g.k + ' gespeichert', 'gundo', 'Rückgängig', 7000);
     } catch (e) { g.busy = 0; g.err = e.message; if (S.gd === g) $('#sbody').innerHTML = gdSheet(); }
@@ -1478,7 +1488,7 @@ Object.assign(A, {
   },
   async gundo() {
     const u = S.gLast; S.gLast = null; clearTimeout(toast.t); $('#toast').hidden = true; if (!u) return 'noRender';
-    try { const j = await geCall(Object.assign({ a: 'undo' }, u)); toast(j.msg || 'Rückgängig gemacht'); } catch (e) { toast(e.message); }
+    try { const j = await geCall(Object.assign({ a: 'undo' }, u)); geLogSet(geLog().filter(e => !(e.jahr === u.jahr && e.row === u.row))); toast(j.msg || 'Rückgängig gemacht'); } catch (e) { toast(e.message); }
     return 'noRender';
   },
   async gtest() {

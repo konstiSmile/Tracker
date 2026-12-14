@@ -480,3 +480,11 @@ html::after{content:"";position:fixed;left:0;right:0;top:auto;bottom:0;height:ca
 .kv.rw>span:first-child{display:block}
 .kv.rw>span:first-child small{display:block;font-size:.85em}
 .kv.rw>span:last-child{white-space:nowrap;align-self:flex-start}
+/* 4.32: zuletzt eingetragene Ausgaben */
+.glog{display:flex;flex-direction:column}
+.glrow{display:flex;align-items:center;gap:var(--s-2);padding:8px 0;border-top:1px solid var(--line, rgba(127,127,127,.15))}
+.glrow:first-child{border-top:0}
+.glrow .grow{display:flex;flex-direction:column;min-width:0}
+.glrow .grow small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.glrow .gci{width:36px;height:36px;flex:none}
+.glbet{font-variant-numeric:tabular-nums;white-space:nowrap}
