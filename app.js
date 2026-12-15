@@ -1,6 +1,6 @@
 'use strict';
 /* Tracker – Stimmung, Schlaf, Kaffee, Sport, Gewohnheiten. Daten nur lokal (localStorage). */
-const VERSION = '4.33';
+const VERSION = '4.34';
 const KEY = 'tracker-v1';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -1424,9 +1424,10 @@ function geRecent() {
   const l = geLog().filter(e => e.d >= von && e.d <= t).sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0);
   if (!l.length) return '';
   const dl = d => d === t ? 'Heute' : d === y ? 'Gestern' : parse(d).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' });
-  const sum = a => a.reduce((x, e) => x + Number(e.v), 0), days = [...new Set(l.map(e => e.d))];
+  const sum = a => a.reduce((x, e) => x + Number(e.v), 0), days = [...new Set(l.map(e => e.d))], can = ((geLists() || {}).caps || []).includes('edit');
   return `<div class="glhead"><span>Letzte 7 Tage</span><span>${geEur(sum(l).toFixed(2))}</span></div><div class="glscroll">${days.map(d => { const es = l.filter(e => e.d === d);
-    return `<div class="gday"><span>${dl(d)}</span><span>${geEur(sum(es).toFixed(2))}</span></div><div class="glog">${es.map(e => `<div class="glrow">${geIc(e.k)}<span class="glt"><span>${esc(e.k)}</span>${e.n ? `<small>${esc(e.n)}</small>` : ''}</span><span class="glbet">${geEur(e.v)}</span></div>`).join('')}</div>`; }).join('')}</div>`;
+    return `<div class="gday"><span>${dl(d)}</span><span>${geEur(sum(es).toFixed(2))}</span></div><div class="glog">${es.map(e => { const row = `<div class="glrow">${geIc(e.k)}<span class="glt"><span>${esc(e.k)}</span>${e.n ? `<small>${esc(e.n)}</small>` : ''}</span><span class="glbet">${geEur(e.v)}</span></div>`;
+      return can ? `<div class="glsw" data-id="${e.jahr}-${e.row}"><div class="glact"><button data-act="gedit" data-id="${e.jahr}-${e.row}">Bearbeiten</button><button class="gldel" data-act="gdel" data-id="${e.jahr}-${e.row}">Löschen</button></div>${row}</div>` : row; }).join('')}</div>`; }).join('')}</div>`;
 }
 function geLists() { try { return JSON.parse(localStorage.getItem('tracker-geld-lists')); } catch (e) { return null; } }
 const GE_IC = { 'Essen': ['g_essen', 'o'], 'Sonstige Ausgabe': ['g_beleg', 'p'], 'Einkaufen': ['g_einkauf', 'g'], 'Bestellen': ['g_bestellen', 'o'], 'Mensa Essen': ['g_mensa', 'p'], 'OnTheGo': ['g_onthego', 'y'], 'Restaurant': ['g_restaurant', 'r'], 'Cafe und Kaffee': ['g_cafe', 'y'], 'ToGoodToGo': ['g_tgtg', 'g'], 'Haushalt': ['g_haushalt', 'p'], 'Drogerie': ['g_drogerie', 'v'], 'Kleidung': ['g_kleidung', 'r'], 'Sport und Fahrrad': ['g_rad', 'g'], 'Technik': ['g_technik', 'p'], 'Freizeit und Ausflüge': ['g_freizeit', 'v'], 'Mobilität': ['g_mobil', 'p'], 'Geschenke': ['g_geschenk', 'r'], 'Urlaub': ['g_urlaub', 'y'], 'Uni': ['g_uni', 'v'], 'Sonstiges': ['g_sonst', 'n'] };
@@ -1444,7 +1445,8 @@ async function geCall(body) {
 }
 async function geRefresh() {
   try {
-    const j = await geCall(null); localStorage.setItem('tracker-geld-lists', JSON.stringify({ bereiche: j.bereiche || {}, notizen: j.notizen || {}, t: Date.now() }));
+    const j = await geCall(null); localStorage.setItem('tracker-geld-lists', JSON.stringify({ bereiche: j.bereiche || {}, notizen: j.notizen || {}, caps: j.caps || [], t: Date.now() }));
+    if (S.gd && S.gd.step === 0 && (j.caps || []).length) $('#sbody').innerHTML = gdSheet();
     if (S.gd) { S.gd.lerr = ''; if (S.gd.step < 2) $('#sbody').innerHTML = gdSheet(); }
     return j;
   } catch (e) { if (S.gd) { S.gd.lerr = e.message; if (!geLists()) $('#sbody').innerHTML = gdSheet(); } throw e; }
@@ -1455,13 +1457,13 @@ function gdSheet() {
   if (g.step === 0) return `<div class="gd"><h3>Ausgabe</h3><div class="hgrid two">${Object.keys(L.bereiche).map(b => `<button class="hab gt" data-act="gber" data-v="${esc(b)}">${geIc(b)}<span>${esc(b)}</span></button>`).join('')}</div>${geRecent()}</div>`;
   if (g.step === 1) return `<div class="gd"><div class="ghead">${back}<h3>${esc(g.b)}</h3></div><div class="hgrid">${(L.bereiche[g.b] || []).map(k => `<button class="hab gt" data-act="gkat" data-v="${esc(k)}">${geIc(k)}<span>${esc(k)}</span></button>`).join('')}</div></div>`;
   const tips = ((L.notizen || {})[g.b + '|' + g.k] || (L.notizen || {})[g.b] || []).slice(0, 5), t = todayStr(), y = addDays(t, -1);
-  return `<div class="gd"><div class="ghead">${back}${geIc(g.k)}<h3>${esc(g.k)}</h3></div>
+  return `<div class="gd"><div class="ghead">${back}${geIc(g.k)}<h3>${esc(g.k)}</h3>${g.edit ? '<small class="mut gedtag">bearbeiten</small>' : ''}</div>
     <div class="lbl">Betrag</div><div class="gbet"><input id="gbetrag" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${esc(g.betrag)}" data-gd="betrag"><span>€</span></div>
     <div class="lbl">Notiz</div><input id="gnotiz" type="text" autocomplete="off" placeholder="Optional" value="${esc(g.notiz)}" data-gd="notiz">
     ${tips.length ? `<div class="chips gtips">${tips.map(n => `<button class="chip ${g.notiz === n ? 'on' : ''}" data-act="gnote" data-v="${esc(n)}"><span>${esc(n)}</span></button>`).join('')}</div>` : ''}
     <div class="lbl">Datum</div><div class="chips">${[[t, 'Heute'], [y, 'Gestern']].map(([d, l]) => `<button class="chip ${g.datum === d ? 'on' : ''}" data-act="gdat" data-v="${d}" aria-pressed="${g.datum === d}"><span>${l}</span>${g.datum === d ? gl('check', 'chk') : ''}</button>`).join('')}<input type="date" class="gdate ${g.datum !== t && g.datum !== y ? 'on' : ''}" max="${t}" value="${g.datum}" data-gd="datum" aria-label="Anderes Datum"></div>
     ${g.err ? `<p class="gerr">${esc(g.err)}</p>` : ''}
-    <div class="row ci-nav"><button class="btn pri grow" data-act="gsave" ${g.busy ? 'disabled' : ''}>${g.busy ? 'Speichern …' : 'Speichern'}</button></div></div>`;
+    <div class="row ci-nav"><button class="btn pri grow" data-act="gsave" ${g.busy ? 'disabled' : ''}>${g.busy ? 'Speichern …' : g.edit ? 'Änderung speichern' : 'Speichern'}</button></div></div>`;
 }
 function toastAct(msg, act, label, ms) {
   const t = $('#toast'); t.innerHTML = `<span>${esc(msg)}</span><button data-act="${act}">${esc(label)}</button>`; t.hidden = false;
@@ -1472,7 +1474,25 @@ Object.assign(A, {
   gretry() { S.gd.lerr = ''; $('#sbody').innerHTML = gdSheet(); geRefresh().catch(() => { }); return 'noRender'; },
   gber(el) { S.gd.b = el.dataset.v; S.gd.step = 1; $('#sbody').innerHTML = gdSheet(); return 'noRender'; },
   gkat(el) { S.gd.k = el.dataset.v; S.gd.step = 2; $('#sbody').innerHTML = gdSheet(); setTimeout(() => { const i = $('#gbetrag'); if (i) i.focus(); }, 50); return 'noRender'; },
-  gback() { S.gd.step = Math.max(0, S.gd.step - 1); S.gd.err = ''; $('#sbody').innerHTML = gdSheet(); return 'noRender'; },
+  gback() { S.gd.step = Math.max(0, S.gd.step - 1); S.gd.err = ''; if (S.gd.step === 0) S.gd = { step: 0, betrag: '', notiz: '', datum: todayStr() }; $('#sbody').innerHTML = gdSheet(); return 'noRender'; },
+  /* 4.34: eigene Einträge bearbeiten/löschen (braucht „Geld Eingang“ mit caps edit/delete) */
+  gedit(el) {
+    const e = geLog().find(x => x.jahr + '-' + x.row === el.dataset.id); if (!e) return 'noRender';
+    if (!e.sig) { toast('Älterer Eintrag, nur in Geld\'n Stuff änderbar'); return 'noRender'; }
+    S.gd = { step: 2, b: e.b, k: e.k, betrag: Number(e.v).toFixed(2).replace('.', ','), notiz: e.n || '', datum: e.d, edit: { jahr: e.jahr, row: e.row, sig: e.sig } };
+    $('#sbody').innerHTML = gdSheet(); return 'noRender';
+  },
+  async gdel(el) {
+    const id = el.dataset.id, e = geLog().find(x => x.jahr + '-' + x.row === id); if (!e) return 'noRender';
+    if (!el.classList.contains('sure')) { el.classList.add('sure'); el.textContent = 'Wirklich?'; return 'noRender'; }
+    const rm = () => { geLogSet(geLog().filter(x => x.jahr + '-' + x.row !== id)); if (S.gd && S.gd.step === 0) $('#sbody').innerHTML = gdSheet(); };
+    if (!e.sig) { rm(); toast('Aus der Liste entfernt, in Geld\'n Stuff bitte selbst löschen'); return 'noRender'; }
+    el.textContent = '…'; el.disabled = true;
+    try { await geCall({ a: 'delete', jahr: e.jahr, row: e.row, sig: e.sig }); rm(); toast('Gelöscht · ' + geEur(e.v) + ' · ' + e.k); }
+    catch (x) { el.disabled = false; el.textContent = 'Löschen'; el.classList.remove('sure'); S.gRm = id; toastAct(x.message, 'grm', 'Aus Liste entfernen', 7000); }
+    return 'noRender';
+  },
+  grm() { const id = S.gRm; S.gRm = null; clearTimeout(toast.t); $('#toast').hidden = true; geLogSet(geLog().filter(x => x.jahr + '-' + x.row !== id)); if (S.gd && S.gd.step === 0) $('#sbody').innerHTML = gdSheet(); return 'noRender'; },
   gnote(el) { S.gd.notiz = S.gd.notiz === el.dataset.v ? '' : el.dataset.v; $('#sbody').innerHTML = gdSheet(); return 'noRender'; },
   gdat(el) { S.gd.datum = el.dataset.v; $('#sbody').innerHTML = gdSheet(); return 'noRender'; },
   async gsave() {
@@ -1481,10 +1501,18 @@ Object.assign(A, {
     if (!/^\d{1,6}([.,]\d{1,2})?$/.test(v) || !(Number(v.replace(',', '.')) > 0)) { g.err = 'Betrag prüfen, zum Beispiel 12,50'; $('#sbody').innerHTML = gdSheet(); return 'noRender'; }
     if (!g.datum || g.datum > todayStr()) { g.err = 'Datum darf nicht in der Zukunft liegen'; $('#sbody').innerHTML = gdSheet(); return 'noRender'; }
     g.busy = 1; g.err = ''; $('#sbody').innerHTML = gdSheet();
+    if (g.edit) {
+      try {
+        const j = await geCall({ a: 'edit', jahr: g.edit.jahr, row: g.edit.row, sig: g.edit.sig, e: { bereich: g.b, kategorie: g.k, betrag: v.replace('.', ','), notiz: g.notiz.trim(), datum: g.datum } });
+        geLogSet(geLog().map(e => e.jahr === g.edit.jahr && e.row === g.edit.row ? { b: g.b, k: g.k, v: v.replace(',', '.'), n: g.notiz.trim(), d: g.datum, jahr: j.jahr, row: j.row, sig: j.sig } : e));
+        S.gd = { step: 0, betrag: '', notiz: '', datum: todayStr() }; $('#sbody').innerHTML = gdSheet(); toast('Geändert · ' + geEur(v) + ' · ' + g.k);
+      } catch (e) { g.busy = 0; g.err = e.message; if (S.gd === g) $('#sbody').innerHTML = gdSheet(); }
+      return 'noRender';
+    }
     try {
       const j = await geCall({ a: 'save', e: { bereich: g.b, kategorie: g.k, betrag: v.replace('.', ','), notiz: g.notiz.trim(), datum: g.datum } });
       S.gLast = { jahr: j.jahr, row: j.row, sig: j.sig };
-      geLogSet([{ b: g.b, k: g.k, v: v.replace(',', '.'), n: g.notiz.trim(), d: g.datum, jahr: j.jahr, row: j.row }].concat(geLog()));
+      geLogSet([{ b: g.b, k: g.k, v: v.replace(',', '.'), n: g.notiz.trim(), d: g.datum, jahr: j.jahr, row: j.row, sig: j.sig }].concat(geLog()));
       if (S.gd === g) closeSheet();
       toastAct('✓ ' + geEur(v) + ' · ' + g.k + ' gespeichert', 'gundo', 'Rückgängig', 7000);
     } catch (e) { g.busy = 0; g.err = e.message; if (S.gd === g) $('#sbody').innerHTML = gdSheet(); }
@@ -1891,6 +1919,31 @@ document.addEventListener('pointermove', e => {
 /* Solange die Koffein-Kurve abgetastet wird, scrollt die Seite nicht */
 document.addEventListener('touchmove', e => { if (CG && e.cancelable) e.preventDefault(); }, { passive: false });
 document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('[data-lp], svg.cgraph')) e.preventDefault(); });
+/* 4.34: Ausgabe-Zeile nach links wischen oder antippen → Bearbeiten / Löschen */
+const SW = {};
+function swClose(except) { document.querySelectorAll('.glsw.open').forEach(x => { if (x !== except) { x.classList.remove('open'); const r = x.querySelector('.glrow'); r.style.transform = ''; const d = x.querySelector('.gldel'); if (d) { d.classList.remove('sure'); d.textContent = 'Löschen'; } } }); }
+document.addEventListener('touchstart', e => {
+  const w = e.target.closest && e.target.closest('.glsw'); if (!w || e.target.closest('.glact')) { if (!w) swClose(); return; }
+  const t = e.touches[0]; SW.w = w; SW.x = t.clientX; SW.y = t.clientY; SW.dx = 0; SW.h = null; SW.o = w.classList.contains('open') ? -SWW : 0; swClose(w);
+}, { passive: true });
+const SWW = 176;
+document.addEventListener('touchmove', e => {
+  if (!SW.w) return; const t = e.touches[0], dx = t.clientX - SW.x, dy = t.clientY - SW.y;
+  if (SW.h === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) SW.h = Math.abs(dx) > Math.abs(dy);
+  if (!SW.h) return; if (e.cancelable) e.preventDefault();
+  SW.dx = dx; const x = Math.max(-SWW - 20, Math.min(0, SW.o + dx)); const r = SW.w.querySelector('.glrow'); r.style.transition = 'none'; r.style.transform = `translateX(${x}px)`;
+}, { passive: false });
+document.addEventListener('touchend', () => {
+  const w = SW.w; if (!w) return; SW.w = null; const r = w.querySelector('.glrow'); r.style.transition = '';
+  const open = SW.h ? SW.o + SW.dx < -SWW / 3 : SW.h === null ? !w.classList.contains('open') : w.classList.contains('open');
+  w.classList.toggle('open', open); r.style.transform = open ? `translateX(${-SWW}px)` : '';
+  if (!open) { const d = w.querySelector('.gldel'); if (d) { d.classList.remove('sure'); d.textContent = 'Löschen'; } }
+});
+/* Maus/Tastatur: Klick auf die Zeile öffnet ebenfalls */
+document.addEventListener('click', e => {
+  const row = e.target.closest && e.target.closest('.glsw .glrow'); if (!row || 'ontouchstart' in window) return;
+  const w = row.parentNode, open = !w.classList.contains('open'); swClose(w); w.classList.toggle('open', open); row.style.transform = open ? `translateX(${-SWW}px)` : '';
+});
 function moodCommit(t) { moodSet(Number(t.value)); }
 /* Stimmungsfeld: Finger auflegen und bewegen, erst Loslassen trägt ein */
 const MF = {};

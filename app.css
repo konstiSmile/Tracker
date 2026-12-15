@@ -493,3 +493,13 @@ html::after{content:"";position:fixed;left:0;right:0;top:auto;bottom:0;height:ca
 .glt>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none;max-width:70%}
 .glt small{color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .glbet{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* 4.34: Ausgabe-Zeile wischen → Bearbeiten / Löschen */
+.glsw{position:relative;overflow:hidden;margin:0 calc(-1 * var(--s-2));padding:0 var(--s-2)}
+.glsw+.glsw,.glsw+.glrow,.glrow+.glsw{border-top:1px solid color-mix(in srgb,var(--mut) 22%,transparent)}
+.glsw .glrow{position:relative;z-index:1;background:var(--inset);transition:transform var(--t-med) var(--ease);touch-action:pan-y;cursor:pointer;margin:0 calc(-1 * var(--s-2));padding-left:var(--s-2);padding-right:var(--s-2)}
+.glact{position:absolute;top:0;right:0;bottom:0;display:flex}
+.glact button{width:88px;border:0;font:inherit;font-size:14px;color:#fff;background:#6E6A74}
+.glact .gldel{background:#B5504F}
+.glact .gldel.sure{background:#8E2F33;font-weight:600}
+.gedtag{margin-left:auto}
+.glog{overflow:hidden}

@@ -238,6 +238,9 @@ Eigenes Zeitrad statt der Browser-Zeitfelder: Stunden 00–23, Minuten in 5-Minu
 ## Version 4.13 (27.11.2026) – Sport als Kacheln
 - Sport-Karte und Check-in Schritt 6: Dreier-Kacheln wie bei den Gewohnheiten (`.hab` in `.hgrid`), Zähler „2ד oben rechts, „Neu“ als Kachel. Namen der Sportarten unverändert (Einträge hängen am Namen).
 
+## Version 4.34 (15.12.2026) – Ausgaben bearbeiten und löschen
+- Ausgabe-Liste: Zeile nach links wischen oder antippen → „Bearbeiten“ / „Löschen“ (Löschen mit „Wirklich?“). Bearbeiten öffnet das Ausgabe-Blatt vorbefüllt, „Änderung speichern“ ruft `edit`. Nur sichtbar, wenn „Geld Eingang“ in `lists` `caps: ['edit','delete']` meldet (Fassung vom 15.12., Repo Geld-n-Stuff-App `extern/Eingang.gs`). Log speichert jetzt `sig`; ältere Einträge ohne `sig` lassen sich nur aus der Liste entfernen. Schlägt Löschen fehl (Zeile verändert), bietet die Meldung „Aus Liste entfernen“. Test t24.
+
 ## Version 4.33 (14.12.2026) – Ausgaben der Woche
 - Ausgabe-Blatt: „Letzte 7 Tage“ mit Wochensumme, darunter nach Tagen gruppiert (Heute, Gestern, „Sa., 12.12.“) mit Tagessumme (Variante B). Der Bereich scrollt (max. 300 px, die neuesten 3–5 sichtbar). Log hält bis zu 80 Einträge.
 - Stil-Dateien bekommen wieder eine neue `?v=` (tokens.css, app.css, icons.js standen noch auf 4.22 → iPhone zeigte in 4.32 alte Stile). **Bei jeder Version alle vier `?v=` in index.html hochzählen.**
