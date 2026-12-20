@@ -170,9 +170,22 @@ if (typeof Script !== "undefined") {
       txt(r, l.serie.n + (l.serie.mehr ? "+" : "") + (l.serie.n === 1 ? " Tag" : " Tage"), Font.semiboldSystemFont(12), F.text);
     };
 
+    // klein (Variante 2): oben die 7 Nächte, darunter Zeit bzw. Countdown, unten Serie oder Hinweis
     if (fam === "small") {
-      const st = w.addStack(); st.layoutVertically(); rechts(st, true); w.addSpacer();
-      txt(w, l.hinweis || "Alles eingetragen", Font.systemFont(11), l.hinweis ? F.rosa : F.gut);
+      w.setPadding(14, 14, 12, 14);
+      const bild = w.addImage(graph(l.naechte, 134, 60)); bild.imageSize = new Size(134, 60);
+      w.addSpacer();
+      const k = w.addStack(); k.centerAlignContent();
+      if (l.abend) txt(k, l.min >= tmin(CONFIG.handyWeg) || jetzt.getHours() < 4 ? "Handy weg seit" : "Handy weg in", Font.systemFont(11), F.neben);
+      else {
+        txt(k, "Aufgewacht", Font.systemFont(11), F.neben);
+        if (l.auf != null) { txt(k, " · ", Font.systemFont(11), F.neben); txt(k, l.pkt ? "pünktlich" : "zu spät", Font.systemFont(11), l.pkt ? F.gut : F.rosa); }
+      }
+      if (l.abend) { const d = w.addDate(l.ziel); d.applyTimerStyle(); d.font = Font.boldRoundedSystemFont(28); d.textColor = F.text; d.lineLimit = 1; d.minimumScaleFactor = 0.6; }
+      else txt(w, l.auf == null ? "–" : hm(l.auf), Font.boldRoundedSystemFont(28), F.text);
+      const s2 = l.serie.n + (l.serie.mehr ? "+" : "") + (l.serie.n === 1 ? " Tag" : " Tage");
+      if (l.hinweis && (l.abend || l.auf == null)) txt(w, l.hinweis, Font.systemFont(11), F.rosa);
+      else txt(w, "Serie " + s2, Font.systemFont(11), F.neben);
       return w;
     }
 

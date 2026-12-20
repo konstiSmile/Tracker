@@ -241,6 +241,7 @@ Eigenes Zeitrad statt der Browser-Zeitfelder: Stunden 00–23, Minuten in 5-Minu
 ## Schlaf-Widget (Scriptable, 20.12.2026)
 - Neues Skript `widget/Schlaf.js`, Entwurf A „Geteilt“, für das mittlere Widget. Links die letzten 7 Nächte als Balken (Einschlafen bis Aufwachen, grün = pünktlich aufgewacht, rosa = zu spät, Linien bei 23 und 7 Uhr). Rechts morgens die Bilanz (Aufwachzeit, pünktlich/zu spät, Schlafdauer), ab 16 Uhr ein Countdown bis 23 Uhr. Darunter die Serie „Pünktlich auf“, unten der wichtigste Hinweis (Check-in offen, Uhrdaten fehlen, Stimmung offen) und ein Plus.
 - Plus startet das Skript in Scriptable: Bereich → Kategorie → Betrag/Notiz → „Geld Eingang“ (mit Rückgängig). Adresse und Passwort von „Geld Eingang“ im Scriptable-Schlüsselbund (`geld_url`, `geld_key`). Diese Ausgaben fehlen in der Liste „Letzte 7 Tage“ der App (die kennt nur eigene Einträge).
+- Kleines Widget (Variante 2): oben die 7 Nächte als Mini-Graph, darunter Aufwachzeit mit „pünktlich/zu spät“ oder abends der Countdown, unten die Serie bzw. der Hinweis. Ein Tipp öffnet den Tracker (klein hat nur ein Tippziel, kein Plus).
 - Ziele oben im Skript (`CONFIG`): 7:00 / Wochenende 8:00, Toleranz 30 min, Handy weg 23:00. Sync-Code wie beim Tracker-Widget (`tracker_code`). Test: `node tests/t_schlaf.js`.
 
 ## Version 4.34 (15.12.2026) – Ausgaben bearbeiten und löschen

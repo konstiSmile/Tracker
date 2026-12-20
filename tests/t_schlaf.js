@@ -44,9 +44,10 @@ const G = { ListWidget, DrawContext, Path, Size: class {}, Rect: class {}, Color
 const run = async (fam, date) => { G.config.widgetFamily = fam; const RD = global.Date; global.Date = class extends RD { constructor(...a) { if (a.length) super(...a); else super(date); } static now() { return date.getTime(); } };
   try { await new Function(...Object.keys(G), 'return (async () => {' + LOGIK + '//' + SCR + '})()')(...Object.values(G)); } finally { global.Date = RD; } };
 (async () => {
-  for (const [fam, d] of [['medium', at(20, 8, 30)], ['medium', at(20, 21)], ['small', at(20, 8)], ['accessoryRectangular', at(20, 22)], ['accessoryInline', at(20, 9)]]) {
+  for (const [fam, d] of [['medium', at(20, 8, 30)], ['medium', at(20, 21)], ['small', at(20, 8)], ['small', at(20, 21, 30)], ['accessoryRectangular', at(20, 22)], ['accessoryInline', at(20, 9)]]) {
     calls.length = 0; try { await run(fam, d); ok(!!G.out, 'lauf ' + fam); } catch (e) { ok(false, 'lauf ' + fam + ': ' + e.stack); }
     if (fam === 'medium' && d.getHours() === 8) ok(calls.some(c => c[1] === '7:58') && calls.some(c => /pünktlich · 7 h 53/.test(c[1])) && calls.filter(c => c[0] === 'g').length === 7, 'medium morgen inhalt ' + JSON.stringify(calls.filter(c => c[0] === 'text')));
+    if (fam === 'small' && d.getHours() === 8) ok(calls.filter(c => c[0] === 'g').length === 7 && calls.some(c => c[1] === 'pünktlich') && calls.some(c => c[1] === 'Serie 3 Tage'), 'klein inhalt ' + JSON.stringify(calls.filter(c => c[0] === 'text')));
     if (fam === 'medium' && d.getHours() === 21) ok(calls.some(c => c[0] === 'date') && calls.some(c => c[1] === 'Handy weg in'), 'medium abend');
   }
   console.log(bad ? bad + ' von ' + n + ' FEHLER' : 'alle ' + n + ' ok');
