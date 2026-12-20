@@ -238,6 +238,11 @@ Eigenes Zeitrad statt der Browser-Zeitfelder: Stunden 00–23, Minuten in 5-Minu
 ## Version 4.13 (27.11.2026) – Sport als Kacheln
 - Sport-Karte und Check-in Schritt 6: Dreier-Kacheln wie bei den Gewohnheiten (`.hab` in `.hgrid`), Zähler „2ד oben rechts, „Neu“ als Kachel. Namen der Sportarten unverändert (Einträge hängen am Namen).
 
+## Schlaf-Widget (Scriptable, 20.12.2026)
+- Neues Skript `widget/Schlaf.js`, Entwurf A „Geteilt“, für das mittlere Widget. Links die letzten 7 Nächte als Balken (Einschlafen bis Aufwachen, grün = pünktlich aufgewacht, rosa = zu spät, Linien bei 23 und 7 Uhr). Rechts morgens die Bilanz (Aufwachzeit, pünktlich/zu spät, Schlafdauer), ab 16 Uhr ein Countdown bis 23 Uhr. Darunter die Serie „Pünktlich auf“, unten der wichtigste Hinweis (Check-in offen, Uhrdaten fehlen, Stimmung offen) und ein Plus.
+- Plus startet das Skript in Scriptable: Bereich → Kategorie → Betrag/Notiz → „Geld Eingang“ (mit Rückgängig). Adresse und Passwort von „Geld Eingang“ im Scriptable-Schlüsselbund (`geld_url`, `geld_key`). Diese Ausgaben fehlen in der Liste „Letzte 7 Tage“ der App (die kennt nur eigene Einträge).
+- Ziele oben im Skript (`CONFIG`): 7:00 / Wochenende 8:00, Toleranz 30 min, Handy weg 23:00. Sync-Code wie beim Tracker-Widget (`tracker_code`). Test: `node tests/t_schlaf.js`.
+
 ## Version 4.34 (15.12.2026) – Ausgaben bearbeiten und löschen
 - Ausgabe-Liste: Zeile nach links wischen oder antippen → „Bearbeiten“ / „Löschen“ (Löschen mit „Wirklich?“). Bearbeiten öffnet das Ausgabe-Blatt vorbefüllt, „Änderung speichern“ ruft `edit`. Nur sichtbar, wenn „Geld Eingang“ in `lists` `caps: ['edit','delete']` meldet (Fassung vom 15.12., Repo Geld-n-Stuff-App `extern/Eingang.gs`). Log speichert jetzt `sig`; ältere Einträge ohne `sig` lassen sich nur aus der Liste entfernen. Schlägt Löschen fehl (Zeile verändert), bietet die Meldung „Aus Liste entfernen“. Test t24.
 
