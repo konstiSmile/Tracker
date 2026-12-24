@@ -238,6 +238,9 @@ Eigenes Zeitrad statt der Browser-Zeitfelder: Stunden 00–23, Minuten in 5-Minu
 ## Version 4.13 (27.11.2026) – Sport als Kacheln
 - Sport-Karte und Check-in Schritt 6: Dreier-Kacheln wie bei den Gewohnheiten (`.hab` in `.hgrid`), Zähler „2ד oben rechts, „Neu“ als Kachel. Namen der Sportarten unverändert (Einträge hängen am Namen).
 
+## Version 4.35 (24.12.2026) – Check-ins unten
+- Unter der Tagesnotiz stehen jetzt zwei Zeilen: „Morgen-Check-in“ und „Abend-Check-in“ (bzw. „… erledigt · ändern“ mit Haken), für heute und jeden vergangenen Tag. Der Morgen-Check-in in der Schlaf-Karte bleibt zusätzlich. Test t5 angepasst.
+
 ## Schlaf-Widget (Scriptable, 20.12.2026)
 - Neues Skript `widget/Schlaf.js`, Entwurf A „Geteilt“, für das mittlere Widget. Links die letzten 7 Nächte als Balken (Einschlafen bis Aufwachen, grün = pünktlich aufgewacht, rosa = zu spät, Linien bei 23 und 7 Uhr). Rechts morgens die Bilanz (Aufwachzeit, pünktlich/zu spät, Schlafdauer), ab 16 Uhr ein Countdown bis 23 Uhr. Darunter die Serie „Pünktlich auf“, unten der wichtigste Hinweis (Check-in offen, Uhrdaten fehlen, Stimmung offen) und ein Plus.
 - Plus startet das Skript in Scriptable: Bereich → Kategorie → Betrag/Notiz → „Geld Eingang“ (mit Rückgängig). Adresse und Passwort von „Geld Eingang“ im Scriptable-Schlüsselbund (`geld_url`, `geld_key`). Diese Ausgaben fehlen in der Liste „Letzte 7 Tage“ der App (die kennt nur eigene Einträge).

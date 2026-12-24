@@ -1,6 +1,6 @@
 'use strict';
 /* Tracker – Stimmung, Schlaf, Kaffee, Sport, Gewohnheiten. Daten nur lokal (localStorage). */
-const VERSION = '4.34';
+const VERSION = '4.35';
 const KEY = 'tracker-v1';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -843,7 +843,8 @@ function viewHeute() {
   const top = (moDue ? `<section class="card hlbig"><h3>Guten Morgen</h3><small class="mut">${hlDue ? 'Erst die Uhrdaten holen, dann kurz den Morgen eintragen.' : 'Wie war die Nacht? Ein paar kurze Fragen.'}</small>${hlDue ? '<button class="btn pri" data-act="hlrun">Jetzt synchronisieren</button><button class="btn" data-act="moopen">Morgen-Check-in</button>' : '<button class="btn pri" data-act="moopen">Morgen-Check-in starten</button>'}</section>` : hlDue ? `<section class="card hlbig"><h3>Synchronisieren</h3><small class="mut">Schlaf und Werte von der Uhr fehlen für heute.</small><button class="btn pri" data-act="hlrun">Jetzt synchronisieren</button></section>` : '') + (nAsk ? `<section class="card cta"><div class="chead a-mood" role="button" tabindex="0" data-act="sbask"><div class="tile on-g">${tile('mood')}</div><h3>Unterschiede klären<small>${nAsk === 1 ? 'Ein Tag wurde' : nAsk + ' Tage wurden'} auf zwei Geräten verschieden eingetragen</small></h3>${gl('right', 'fchev')}</div></section>` : '') + (wdue ? `<section class="card cta"><div class="chead a-sleep" role="button" tabindex="0" data-act="wropen" data-w="${wdue}"><div class="tile on-g">${tile('sleep')}</div><h3>Wochenrückblick<small>KW ${isoWeek(wdue)} · 3 kurze Schritte</small></h3>${gl('right', 'fchev')}</div></section>` : '')
     + (isToday && hr >= 17 && !D.ci ? `<section class="card cta"><div class="chead a-mood" role="button" tabindex="0" data-act="ciopen"><div class="tile on-g">${tile('mood')}</div><h3>Abend-Check-in<small>7 kurze Schritte, etwa eine Minute</small></h3>${gl('right', 'fchev')}</div></section>` : '');
   const foot = `<section class="card"><h3>Tagesnotiz</h3><textarea data-f="day.note" placeholder="Wie war der Tag insgesamt?">${esc(D.note || '')}</textarea></section>
-  <button class="more cilink" data-act="ciopen"><span>${D.ci ? 'Check-in erledigt · nochmal durchgehen' : 'Check-in für diesen Tag starten'}</span>${D.ci ? gl('check') : gl('right')}</button>`;
+  <button class="more cilink" data-act="moopen"><span>${D.mo ? 'Morgen-Check-in erledigt · ändern' : 'Morgen-Check-in'}</span>${D.mo ? gl('check') : gl('right')}</button>
+  <button class="more cilink" data-act="ciopen"><span>${D.ci ? 'Abend-Check-in erledigt · ändern' : 'Abend-Check-in'}</span>${D.ci ? gl('check') : gl('right')}</button>`;
   return head + top + order.flatMap(k => k === 'sleep' && P.screen ? [k, 'screen'] : [k]).map(card).join('') + foot;
 }
 /* Automatische Gewohnheiten (4.7): werden aus den Einträgen berechnet, nicht gespeichert. f(d) = true/false/null (null = noch offen oder keine Daten). */

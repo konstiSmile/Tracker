@@ -46,7 +46,7 @@ try:
     chk('Tief-Meldung erinnert an guten Tag',bool(low) and 'Auch wenn' in low and ('Erinner' in low or 'ging es dir' in low)); print('mlow:',low)
     ins=pg.evaluate("insights()"); chk('Erkenntnis Sport',any('mit Sport' in x and 'höher' in x for x in ins)); print('Erkenntnisse:',ins[:2])
     # Check-in
-    pg.evaluate("render()"); pg.click('.cilink'); pg.wait_for_selector('.ci-top')
+    pg.evaluate("render()"); pg.click('.cilink[data-act=ciopen]'); pg.wait_for_selector('.ci-top')
     chk('Check-in Schritt 1','1 von 7' in pg.inner_text('#sbody'))
     pg.evaluate("v=>{const s=document.querySelector('#sbody .mslider');s.value=v;s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}))}",4.3)
     chk('Stimmung im Check-in',pg.evaluate("DB.days[todayStr()].mood.v")==4.3 and '4,3' in pg.inner_text('#sbody .mlab'))
@@ -61,7 +61,7 @@ try:
     chk('Abschluss ohne Überlauf',pg.evaluate("document.querySelector('#sbody').scrollWidth")<=390)
     chk('Text >=16 im Fenster',pg.evaluate("Math.min(...[...document.querySelectorAll('#sbody *')].filter(e=>e.children.length==0&&e.textContent.trim()).map(e=>parseFloat(getComputedStyle(e).fontSize)))")>=16)
     pg.screenshot(path='/tmp/ci.png',clip={'x':0,'y':250,'width':390,'height':530})
-    pg.click('#sbody [data-act=sclose]'); chk('Fenster zu, Knopf zeigt erledigt',pg.locator('#sheet').is_hidden() and 'erledigt' in pg.inner_text('.cilink'))
+    pg.click('#sbody [data-act=sclose]'); chk('Fenster zu, Knopf zeigt erledigt',pg.locator('#sheet').is_hidden() and 'erledigt' in pg.inner_text('.cilink[data-act=ciopen]'))
     # Wochenrückblick
     pg.click('[data-v=verlauf]'); pg.click('[data-act=vtab][data-v=woche]'); pg.click('[data-act=wropen]'); pg.wait_for_selector('.ci-top')
     chk('Woche in Zahlen','Deine Woche in Zahlen' in pg.inner_text('#sbody') and 'Erkenntnis' in pg.inner_text('#sbody'))
