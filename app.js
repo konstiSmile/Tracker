@@ -1,6 +1,6 @@
 'use strict';
 /* Tracker – Stimmung, Schlaf, Kaffee, Sport, Gewohnheiten. Daten nur lokal (localStorage). */
-const VERSION = '4.35';
+const VERSION = '4.36';
 const KEY = 'tracker-v1';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -1422,11 +1422,13 @@ function geLogSet(l) { try { localStorage.setItem('tracker-geld-log', JSON.strin
 /* 4.33: letzte 7 Tage nach Tagen gruppiert (Variante B), mit Tagessumme; Bereich scrollt, oben die neuesten. */
 function geRecent() {
   const t = todayStr(), y = addDays(t, -1), von = addDays(t, -6);
-  const l = geLog().filter(e => e.d >= von && e.d <= t).sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0);
+  const by = (a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0, woche = geLog().filter(e => e.d >= von && e.d <= t).sort(by);
+  /* 4.36: Woche leer → die letzten 5 älteren Einträge, damit der Abschnitt nie ganz fehlt */
+  const alt = !woche.length, l = alt ? geLog().filter(e => e.d <= t).sort(by).slice(0, 5) : woche;
   if (!l.length) return '';
   const dl = d => d === t ? 'Heute' : d === y ? 'Gestern' : parse(d).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' });
   const sum = a => a.reduce((x, e) => x + Number(e.v), 0), days = [...new Set(l.map(e => e.d))], can = ((geLists() || {}).caps || []).includes('edit');
-  return `<div class="glhead"><span>Letzte 7 Tage</span><span>${geEur(sum(l).toFixed(2))}</span></div><div class="glscroll">${days.map(d => { const es = l.filter(e => e.d === d);
+  return `<div class="glhead"><span>${alt ? 'Zuletzt eingetragen' : 'Letzte 7 Tage'}</span><span>${alt ? '' : geEur(sum(l).toFixed(2))}</span></div><div class="glscroll">${days.map(d => { const es = l.filter(e => e.d === d);
     return `<div class="gday"><span>${dl(d)}</span><span>${geEur(sum(es).toFixed(2))}</span></div><div class="glog">${es.map(e => { const row = `<div class="glrow">${geIc(e.k)}<span class="glt"><span>${esc(e.k)}</span>${e.n ? `<small>${esc(e.n)}</small>` : ''}</span><span class="glbet">${geEur(e.v)}</span></div>`;
       return can ? `<div class="glsw" data-id="${e.jahr}-${e.row}"><div class="glact"><button data-act="gedit" data-id="${e.jahr}-${e.row}">Bearbeiten</button><button class="gldel" data-act="gdel" data-id="${e.jahr}-${e.row}">Löschen</button></div>${row}</div>` : row; }).join('')}</div>`; }).join('')}</div>`;
 }

@@ -238,6 +238,9 @@ Eigenes Zeitrad statt der Browser-Zeitfelder: Stunden 00–23, Minuten in 5-Minu
 ## Version 4.13 (27.11.2026) – Sport als Kacheln
 - Sport-Karte und Check-in Schritt 6: Dreier-Kacheln wie bei den Gewohnheiten (`.hab` in `.hgrid`), Zähler „2ד oben rechts, „Neu“ als Kachel. Namen der Sportarten unverändert (Einträge hängen am Namen).
 
+## Version 4.36 (25.12.2026) – Ausgaben-Liste nie leer
+- Ausgabe-Blatt: Sind die letzten 7 Tage leer, zeigt es „Zuletzt eingetragen“ mit den letzten 5 älteren Einträgen (ohne Summe), statt den Abschnitt ganz auszublenden. Widget- und Geld'n-Stuff-Einträge fehlen weiterhin (dafür Leseabfrage in „Geld Eingang“ nötig). Test t21 ergänzt.
+
 ## Version 4.35 (24.12.2026) – Check-ins unten
 - Unter der Tagesnotiz stehen jetzt zwei Zeilen: „Morgen-Check-in“ und „Abend-Check-in“ (bzw. „… erledigt · ändern“ mit Haken), für heute und jeden vergangenen Tag. Der Morgen-Check-in in der Schlaf-Karte bleibt zusätzlich. Test t5 angepasst.
 
